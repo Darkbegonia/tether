@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Tests
+
+- Screen tests for both Android apps, on the JVM (Robolectric, no emulator) in the existing unit-test tasks: every
+  screen in both manifests opens in English, Persian and Turkish without a crash, and the phone's main screen, dial
+  pad, call screen, call and missed-call notifications and every tab and sub-screen of the Android client are driven
+  tap by tap, including a tap on a conversation opening it, link colours in sent texts (#34) and a refused call
+  notification (#43).
+
 ### iPhone
 
 - Messages: tapping a conversation opens it again. Since 1.3.1 the list kept its selection mode switched on, so a tap

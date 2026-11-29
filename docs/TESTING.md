@@ -25,12 +25,32 @@ and XcodeGen ([BUILD.md](BUILD.md)).
 | TetherCore (Swift package) | `ios/TetherCore/Tests` | `cd ios/TetherCore && swift test` | Handshake and record layer including tampering, replay, wrong keys and malformed frames; crypto and framing vectors shared with Kotlin; playout buffer invariants on seeded random traces and measured traces; audio route menu and engine restart rules; number grouping per country; `tel:` / `tether:` parsing; one-time codes and links in texts; reconnect back-off |
 | iPhone app | `ios/TetherTests` | `xcodebuild test -scheme Tether -destination 'id=<simulator>' -skipMacroValidation` | Saved data written by released apps keeps loading (`Fixtures/snapshot-v1.json`), a damaged file is kept aside, never overwritten; every incoming message updates the model correctly, and `sync.ids` never deletes local history wrongly; links never dial without a tap; the Link log stays capped and free of numbers |
 | A54 app | `android/app/src/test` | `./gradlew :app:testDebugUnitTest` | **Safety**: debug hooks accept only `+10000000001…9`, test clients can never touch a real call, a test transport is always dry; no Bluetooth link security (`LinkSecurityTest`); link policy and wake rules; GATT chunking; Share VPN request parsing; uplink buffer, capture timing and per-vendor silence choice |
+| Android screens (both apps) | `android/app/src/test/.../screens`, `android/client/src/test/.../screens` | `./gradlew :app:testDebugUnitTest --tests 'app.tether.screens.*'`, `./gradlew :client:testDebugUnitTest --tests 'app.tether.client.screens.*'` | Every Activity in each manifest opens, resumes and closes without a crash, with no data, in English, Persian (right to left) and Turkish. The screens driven tap by tap on the JVM ([Screen tests](#screen-tests-android)): the phone's main screen (setup steps, pairing QR, mic setting, link log, problem report, update check), dial pad (keys, one Call button per SIM, carrier and secret codes, recents), call screen with Telecom calls in every state (which call shows, local and bridged controls, call waiting, swap, SIM choice), call notification (#43) and missed calls; the client's five tabs, a tap on a conversation opening it, selecting, the thread's bubbles and link colours (#34), the call screen (busy, failed, no audio), USSD, scheduled, starred, folders, chips, pairing and tel: links |
 | Helper | `android/helper/src/test` | `./gradlew :helper:testDebugUnitTest` | The helper's mutual challenge-response login (protocol §6): wrong token, impostor helper, replay, malformed frames; the token never crosses the socket |
 | Android client | `android/client/src/test` | `./gradlew :client:testDebugUnitTest` | Its real session against a simulated Android phone; every synced message; call-state rules (hang-up guard, call waiting, "elsewhere"); reconnect and REJECT reasons; playout traces identical to TetherCore's |
 | Privacy | `tools/check-private.sh` | `tools/check-private.sh [--all]` | Nothing from your local config, no home paths, device ids, Bluetooth addresses, personal e-mail addresses, commit trailers or assistant names in a change or commit message |
 
 The Android commands run in `android/` with `JAVA_HOME` set to a JDK 17; the Swift ones need full Xcode
 (`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` when `xcode-select` points at the Command Line Tools).
+
+## Screen tests (Android)
+
+The two Android apps' screens run on the JVM with [Robolectric](https://robolectric.org): no emulator, no phone. They
+are part of `:app:testDebugUnitTest` and `:client:testDebugUnitTest`, so `tools/test-all.sh` and CI's Android job run
+them (about half a minute more on a Mac). The apps build their views in code, so the tests find views as a user does:
+by the text on them (taken from the string resources, so they hold in every language) or by their TalkBack
+description, and tap them (`Screens.kt` in each app's `screens` test package).
+
+- Robolectric's Android framework jar comes through Gradle (`android/gradle/robolectric.gradle.kts`): the same
+  repositories and mirrors as every other dependency, cached by CI; a test run never downloads. One Android version
+  (SDK 35, set in `src/test/resources/robolectric.properties`); Robolectric runs 36 only on Java 21.
+- Test data is made up and loaded the way the apps load their own (`ClientFixture`: the client's saved state;
+  `PhoneFixture`: SIMs, call log and contacts providers, Telecom calls in any state with a record of what the app asked
+  Telecom to do). Numbers `+1000000000x` only.
+- Tests never reach the network: `Screens.fresh()` points HTTP(S) at a closed local port, so "Check for updates" shows
+  its "Could not reach GitHub" state. Call it in every `@Before`; it also forgets the one-per-process update checker.
+- `EveryScreenOpensTest` reads the manifest: a new Activity gets the crash check (three languages) without a test of
+  its own; add the extras it is opened with to its `variants`.
 
 ## On-device checks
 
@@ -74,6 +94,9 @@ look. [CONTRIBUTING.md](../CONTRIBUTING.md) lists what to report.
   must change, add a new fixture next to it instead of editing the old one.
 - **Logic that needs a phone, Bluetooth or CallKit to run**: put the decision in a pure function or type (as
   `TestGuards`, `ReconnectPolicy`, `EngineDecision`, `AudioRoutes`, `ProxyRequests`, `HelperAuth` are) and test that.
+- **A new screen or flow** comes with a UI test: on Android a screen test next to the others (open it with
+  made-up data, tap what a user taps, check what they would see and what reached Telecom, the link or another
+  screen); a tap that should open something is tested by what it opens.
 - **A bug fix**: a test that fails without the fix.
 - **Test data**: only `+1000000000x` numbers and made-up names; never anything from your own phones.
 - **Never weaken a test to make it pass**. If a test pins behaviour that should change, change the test in the same
