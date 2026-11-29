@@ -49,6 +49,9 @@
 - No wire change. The Android client: it already selects conversations, texts and part of a text; Read All, the
   Unread filter, forwarding and reactions are not in it yet (these pull requests were for the iPhone). Contact import
   is iPhone only: the client runs on an Android phone, which has its own Contacts app and accounts.
+- Call audio on a phone where no inject method opens (a Galaxy A14 4G: no Telephony Tx output, no call-audio
+  interception API): the phone's own microphone was still muted with Samsung's key in the default setting, so the far
+  end heard nothing at all. It now stays on in such calls, so the far end hears the phone's own microphone (#34).
 
 ## 1.3.0 — 2026-11-28
 
