@@ -39,15 +39,23 @@ step "script syntax" sh -c 'sh -n tools/dbg.sh && sh -n tools/lib.sh && zsh -n t
 step "privacy scan (tracked changes)" tools/check-private.sh
 step "AltStore source (generate + validate)" python3 tools/altstore-source.py selftest
 step "device-test --ui parsers (selftest)" python3 tools/android-ui.py selftest
+step "feature map" python3 tools/check-features.py
+step "feature map (selftest)" python3 tools/check-features.py selftest
+step "coverage checker (selftest)" python3 tools/check-coverage.py selftest
 step "docs links" python3 tools/check-docs-links.py
 step "guardrails (theme, identity)" python3 tools/check-guardrails.py
 
-gradle_tasks=(:core:testDebugUnitTest :app:testDebugUnitTest :helper:testDebugUnitTest :client:testDebugUnitTest)
-(( quick )) || gradle_tasks+=(:app:lintRelease :client:lintRelease :app:assembleRelease :helper:assembleRelease :client:assembleRelease)
+if (( quick )); then
+  gradle_tasks=(:core:testDebugUnitTest :app:testDebugUnitTest :helper:testDebugUnitTest :client:testDebugUnitTest)
+else
+  gradle_tasks=(:core:jacocoDebugReport :helper:jacocoDebugReport :app:jacocoDebugReport :client:jacocoDebugReport :app:lintRelease :client:lintRelease :app:assembleRelease :helper:assembleRelease :client:assembleRelease)
+fi
 step "Android (${#gradle_tasks} Gradle tasks)" sh -c "cd android && ./gradlew --console=plain ${gradle_tasks[*]}"
+(( quick )) || step "Android coverage floors" python3 tools/check-coverage.py --android
 
 if [[ $(uname) == Darwin ]] && command -v swift >/dev/null; then
-  step "Swift package TetherCore" sh -c 'cd ios/TetherCore && swift test'
+  step "Swift package TetherCore" sh -c 'cd ios/TetherCore && swift test --enable-code-coverage'
+  step "Swift coverage floor" sh -c 'cd ios/TetherCore && python3 ../../tools/check-coverage.py --swift "$(swift test --enable-code-coverage --show-codecov-path)"'
 else
   print "• Swift package TetherCore … skipped (needs macOS with Swift)"
 fi

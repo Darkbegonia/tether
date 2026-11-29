@@ -4,6 +4,11 @@
 
 ### Tests
 
+- Android phone Hub end-to-end tests (`HubCallsTest`, `HubTextsTest`, `HubContactsTest`, `HubSyncTest`, `HubToolsTest`),
+  data-layer repository tests (`SmsRepoTest`, `ContactsRepoTest`, `DeviceRepoTest`, `ListsRepoTest`), expanded
+  helper, Android client and iPhone app / `TetherCore` unit tests, a feature-to-test map (`protocol/features.json`,
+  checked by `tools/check-features.py`), and monotonic line-coverage floors (`tools/coverage-floors.json`, checked by
+  `tools/check-coverage.py`).
 - Screen tests for both Android apps, on the JVM (Robolectric, no emulator) in the existing unit-test tasks: every
   screen in both manifests opens in English, Persian and Turkish without a crash, and the phone's main screen, dial
   pad, call screen, call and missed-call notifications and every tab and sub-screen of the Android client are driven
@@ -12,6 +17,8 @@
 
 ### iPhone
 
+- Active calls are reconciled when `call.list` arrives after a reconnect so calls that ended while the link was down no
+  longer keep extensions limited to in-call message sizes.
 - Messages: tapping a conversation opens it again. Since 1.3.1 the list kept its selection mode switched on, so a tap
   selected the conversation instead of opening it.
 

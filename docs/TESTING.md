@@ -29,6 +29,7 @@ and XcodeGen ([BUILD.md](BUILD.md)).
 | Helper | `android/helper/src/test` | `./gradlew :helper:testDebugUnitTest` | The helper's mutual challenge-response login (protocol §6): wrong token, impostor helper, replay, malformed frames; the token never crosses the socket |
 | Android client | `android/client/src/test` | `./gradlew :client:testDebugUnitTest` | Its real session against a simulated Android phone; every synced message; call-state rules (hang-up guard, call waiting, "elsewhere"); reconnect and REJECT reasons; playout traces identical to TetherCore's |
 | Privacy | `tools/check-private.sh` | `tools/check-private.sh [--all]` | Nothing from your local config, no home paths, device ids, Bluetooth addresses, personal e-mail addresses, commit trailers or assistant names in a change or commit message |
+| Feature map & coverage | `protocol/features.json`, `tools/coverage-floors.json` | `python3 tools/check-features.py`, `python3 tools/check-coverage.py --android --swift` | Every protocol message, Android screen and listed feature has real passing tests (`check-features.py`), and line coverage stays above the monotonic floors (`check-coverage.py`) |
 
 The Android commands run in `android/` with `JAVA_HOME` set to a JDK 17; the Swift ones need full Xcode
 (`DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` when `xcode-select` points at the Command Line Tools).
