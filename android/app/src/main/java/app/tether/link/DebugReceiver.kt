@@ -109,8 +109,9 @@ class DebugReceiver : BroadcastReceiver() {
                 "dialing on the test line" + (tone?.let { ", ends in 4 s with tone $it" } ?: "")
             }
         // --es tone busy|congestion|ended: ended by the "network" with that tone (clients play busy / congestion).
-        "fake_end" -> { val tone = intent.getStringExtra("tone"); TestConnectionService.endCurrent(tone)
-            "ended" + (CallTone.fakeEnd(tone)?.let { " with tone $tone" } ?: "") }
+        "fake_end" -> { val tone = intent.getStringExtra("tone")
+            if (!TestConnectionService.endCurrent(tone)) "no test call"
+            else "ended" + (CallTone.fakeEnd(tone)?.let { " with tone $tone" } ?: "") }
         "dryrun_on" -> { Hub.dryRun = true; "dry run on" }
         "dryrun_off" -> { Hub.dryRun = false; "dry run off" }
         // Creates a throw-away contact, edits it through the same path the iPhone uses, reads it back and

@@ -8,6 +8,7 @@
   tools/android-ui.py duration <ui.xml>                    seconds of the call screen's running duration (exit 1: none)
   tools/android-ui.py sig <ui.xml>                         short hash of the app's texts, durations left out
   tools/android-ui.py telecom <dumpsys-telecom.txt>        "calls=N test=M": Telecom's mCalls, and how many are the test line's
+  tools/android-ui.py active <dumpsys-telecom.txt>         the ids of mCalls' ACTIVE calls (exit 1 when none)
   tools/android-ui.py mute <before.txt> <after.txt>        Telecom's microphone mute after a tap: "on|off|unknown <source>"
   tools/android-ui.py notif <dumpsys-notification.txt>     Tether's call notification (id 20): present | absent | unknown
   tools/android-ui.py screen <dumpsys-power.txt> <dumpsys-window.txt>   "awake|asleep|unknown locked|unlocked|unknown"
@@ -168,6 +169,15 @@ def telecom(text):
         return None, 0
     calls = [l for l in block if re.search(r"\bTC@\d+|\[Call\b", l)]
     return len(calls), sum(1 for l in calls if any(t in l for t in TEST_LINE))
+
+
+CALL_STATE = re.compile(r"\[(?:Call id=)?(TC@\d+), (?:state=)?([A-Z_]+)")
+
+
+def active(text):
+    """The ids (TC@n) of the calls in CallsManager's mCalls that are ACTIVE: after Swap, a different one."""
+    block = block_after(text.splitlines(), "mCalls:") or []
+    return [m.group(1) for m in map(CALL_STATE.search, block) if m and m.group(2) == "ACTIVE"]
 
 
 MUTE_STATE = re.compile(r"\b(?:m?is)?mute[d]?\s*[:=]\s*(true|false)\b", re.I)
@@ -364,6 +374,10 @@ def selftest():
     assert telecom("CallsManager:\n  mCalls: \n  mPendingCallsToDisconnect:\n") == (0, 0)
     assert telecom("CallsManager:\n  mCalls: \n    [TC@1, ACTIVE, ComponentInfo{com.android.phone/...}, 1, UserHandle{0}]\n") == (1, 0)
     assert telecom("no such section") == (None, 0)
+    assert active(tc) == ["TC@12"], active(tc)
+    assert active(tc.replace("TC@12, state=ACTIVE", "TC@12, state=ON_HOLD").replace("TC@13, state=ON_HOLD", "TC@13, state=ACTIVE")) == ["TC@13"]
+    assert active("CallsManager:\n  mCalls: \n    [TC@1, ACTIVE, ComponentInfo{com.android.phone/...}]\n") == ["TC@1"]
+    assert active("CallsManager:\n  mCalls: \n  mPendingCallsToDisconnect:\n") == []
 
     # Mute: from the call's events, else a state line, else unknown.
     ev = "  Call TC@12 [..]\n    12:00:00.001 - SET_ACTIVE\n"
@@ -440,6 +454,10 @@ def main(argv):
         n, t = telecom(read(args[0]))
         print(f"calls={'?' if n is None else n} test={t}")
         return 0
+    if cmd == "active":
+        ids = active(read(args[0]))
+        print(" ".join(ids))
+        return 0 if ids else 1
     if cmd == "mute":
         print(*mute(read(args[0]), read(args[1])))
         return 0

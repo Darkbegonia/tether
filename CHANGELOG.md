@@ -42,7 +42,9 @@
   notification (#43).
 - `tools/device-test.sh --ui` checks the Android phone's own screens on the test line in one command: answer from
   the notification, the call screen's buttons, Mute, keypad tones, call waiting (Hold and answer, Swap), both calls
-  ended, the dial pad. Buttons are found in every app language; skipped when the phone is locked.
+  ended, the dial pad. Buttons are found in every app language; skipped when the phone is locked. Swap is checked
+  by Telecom's active call (both test calls look the same on screen), and the `fake_end` hook ends the newest test
+  call still up, so with call waiting a second use ends the other one (it used to leave it up and still say "ended").
 
 ### iPhone
 

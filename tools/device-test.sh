@@ -211,16 +211,20 @@ ui_calls() {   # 1 when a step failed that the next ones need
   if seen 6 "On hold=sub:call_holding" Swap=str:call_swap; then check "$name" 1 ""
   else check "$name" 0 "(missing: $ui_missing)"; return 1
   fi
-  s1=$(aui sig "$ui_dir/ui.xml")
+  # Swap: Telecom's active call must change. Both test calls show the same name and the screen's texts only differ in
+  # the running durations, so the screen alone cannot tell the two calls apart.
+  ash dumpsys telecom >"$ui_dir/telecom.txt"; a1=$(aui active "$ui_dir/telecom.txt")
   only_test_calls && tap --pkg $APP str:call_swap
-  ok=0; deadline=$((SECONDS + 5))
+  ok=0; a2=""; deadline=$((SECONDS + 5))
   while (( SECONDS < deadline )); do
     sleep 0.5
-    snap || continue
-    s2=$(aui sig "$ui_dir/ui.xml")
-    [[ $s2 != "$s1" ]] && aui missing "$ui_dir/ui.xml" --pkg $APP "On hold=sub:call_holding" Swap=str:call_swap >/dev/null && { ok=1; break; }
+    ash dumpsys telecom >"$ui_dir/telecom.txt"; a2=$(aui active "$ui_dir/telecom.txt")
+    [[ -n $a1 && -n $a2 && $a2 != "$a1" ]] || continue
+    snap && aui missing "$ui_dir/ui.xml" --pkg $APP "On hold=sub:call_holding" Swap=str:call_swap >/dev/null && { ok=1; break; }
   done
-  check "call waiting: Swap (the calls change places, one stays on hold)" $ok ""
+  rm -f "$ui_dir/telecom.txt"
+  check "call waiting: Swap (the calls change places, one stays on hold)" $ok \
+    "$( (( ok )) && echo "(Telecom's active call changed)" || echo "(Telecom's active call: ${a1:-none}, then ${a2:-none})")"
 
   # End both: the newest by the hook (it ends only that one), the other with the screen's End.
   dbg fake_end >/dev/null
