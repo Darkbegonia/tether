@@ -59,6 +59,11 @@
 - Android phone and Android client, link log: a link that ends with "framing: zero-length record" now says what
   surrounded it (the record before it, how many of the waiting bytes are zero), to tell a zero-filled Bluetooth packet
   from a stream that lost bytes (#50).
+- With "Show this phone's call screen while a call is on the iPhone" off, answering or dialing a call from the iPhone
+  or the client crashed the Android phone app (a Galaxy A72, Android 14: Android 12+ refuses a call-style notification
+  without a full-screen pop-up). The link dropped, the call stayed on the phone and the link came back only after it.
+  The call notification is then the plain one with the same buttons, and a refused notification can no longer end the
+  app (#43).
 
 ## 1.3.0 — 2026-11-28
 

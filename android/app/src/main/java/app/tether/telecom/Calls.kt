@@ -344,14 +344,25 @@ class TetherInCallService : InCallService() {
         val popup = PendingIntent.getActivity(this, 5, Intent(this, CallActivity::class.java).putExtra("auto", true)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
         val showScreen = runCatching { (application as TetherApp).hub.showsCallScreen() }.getOrDefault(true)
+        val callStyle = CallNotice.usesCallStyle(Build.VERSION.SDK_INT, fullScreen = showScreen)
+        try {
+            nm.notify(NOTIF_CALL, callNotification(info, open, popup.takeIf { showScreen }, callStyle))
+        } catch (e: RuntimeException) {
+            // Never let the notification end the app: its Bluetooth link and the call's audio go with it (issue #43).
+            Log.w(CallRegistry.TAG, "call notification refused: ${e.message}")
+            if (callStyle) runCatching { nm.notify(NOTIF_CALL, callNotification(info, open, popup.takeIf { showScreen }, false)) }
+        }
+    }
+
+    private fun callNotification(info: CallInfo, open: PendingIntent, popup: PendingIntent?, callStyle: Boolean): Notification {
         val who = info.name ?: info.num.ifEmpty { getString(R.string.unknown_caller) }
         val b = Notification.Builder(this, TetherApp.CH_CALLS)
             .setSmallIcon(R.drawable.ic_tether)
             .setContentIntent(open)
             .setCategory(Notification.CATEGORY_CALL)
             .setOngoing(true)
-        if (showScreen) b.setFullScreenIntent(popup, true)
-        if (Build.VERSION.SDK_INT >= 31) {
+        if (popup != null) b.setFullScreenIntent(popup, true)
+        if (callStyle && Build.VERSION.SDK_INT >= 31) {
             val person = Person.Builder().setName(who).setImportant(true).build()
             b.setStyle(if (info.state == "ringing") {
                 Notification.CallStyle.forIncomingCall(person, action("decline", info.cid, 2), answerAction(info.cid))
@@ -359,7 +370,8 @@ class TetherInCallService : InCallService() {
                 Notification.CallStyle.forOngoingCall(person, action("end", info.cid, 4))
             })
         } else {
-            // Android 8-11 have no CallStyle: a plain call notification with the same buttons.
+            // Android 8-11 have no CallStyle, and Android 12+ allows it only with the full-screen intent (CallNotice):
+            // a plain call notification with the same buttons.
             b.setContentTitle(who).setContentText(getString(if (info.state == "ringing") R.string.call_incoming else R.string.call_ongoing))
             val acts = if (info.state == "ringing") listOf("decline", "answer") else listOf("end")
             for (a in acts) {
@@ -368,7 +380,7 @@ class TetherInCallService : InCallService() {
                 b.addAction(Notification.Action.Builder(null, label, pi).build())
             }
         }
-        nm.notify(NOTIF_CALL, b.build())
+        return b.build()
     }
 
     /** Answer opens the call screen (over the lock screen too: showWhenLocked), as every phone app does. */
