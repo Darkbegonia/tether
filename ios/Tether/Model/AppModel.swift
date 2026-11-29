@@ -238,7 +238,7 @@ final class AppModel {
             // Read here means read everywhere: the Android phone and the other device follow.
             // (Placeholder ids of messages still being sent are negative and never the newest real id.)
             if newest > 0 {
-                if linkState.isConnected { link.send(MsgType.smsRead, SmsRead(thread: thread, upTo: newest)) }
+                if linkState.isConnected { send(MsgType.smsRead, SmsRead(thread: thread, upTo: newest)) }
                 else { pendingRead[thread] = newest }
             }
             persist()
@@ -276,7 +276,7 @@ final class AppModel {
             applyDeleted(ids: [], thread: thread); return
         }
         guard requireLink() else { return }
-        link.send(MsgType.smsDelete, SmsDelete(thread: thread), expectReply: true)
+        send(MsgType.smsDelete, SmsDelete(thread: thread), expectReply: true)
         applyDeleted(ids: [], thread: thread)   // at once; the phone's answer confirms (or the next sync restores)
     }
 
@@ -289,7 +289,7 @@ final class AppModel {
         let real = ids.filter { $0 > 0 }
         if !real.isEmpty {
             guard requireLink() else { return }
-            link.send(MsgType.smsDelete, SmsDelete(ids: real), expectReply: true)
+            send(MsgType.smsDelete, SmsDelete(ids: real), expectReply: true)
         }
         applyDeleted(ids: ids, thread: nil)
     }
@@ -306,7 +306,7 @@ final class AppModel {
 
     func deleteRecents(_ ids: [Int64]) {
         guard !ids.isEmpty, requireLink() else { return }
-        link.send(MsgType.callsDelete, CallsDelete(ids: ids), expectReply: true)
+        send(MsgType.callsDelete, CallsDelete(ids: ids), expectReply: true)
         let gone = Set(ids)
         data.recents.removeAll { gone.contains($0.id) }
         persist()
@@ -314,7 +314,7 @@ final class AppModel {
 
     func clearRecents() {
         guard requireLink() else { return }
-        link.send(MsgType.callsDelete, CallsDelete(all: true), expectReply: true)
+        send(MsgType.callsDelete, CallsDelete(all: true), expectReply: true)
         data.recents = []
         persist()
     }
@@ -326,7 +326,7 @@ final class AppModel {
         l.blocked.removeAll { PhoneNumber.matchKey($0) == k }
         if on { l.blocked.append(number) }
         data.lists = l
-        link.send(MsgType.listsSet, ListsSet(what: "block", num: number, on: on), expectReply: true)
+        send(MsgType.listsSet, ListsSet(what: "block", num: number, on: on), expectReply: true)
     }
 
     func setMuted(_ thread: Int64, _ on: Bool) {
@@ -335,7 +335,7 @@ final class AppModel {
         l.muted.removeAll { $0 == thread }
         if on { l.muted.append(thread); Notifications.shared.clearSms(thread: thread) }
         data.lists = l
-        link.send(MsgType.listsSet, ListsSet(what: "mute", thread: thread, on: on), expectReply: true)
+        send(MsgType.listsSet, ListsSet(what: "mute", thread: thread, on: on), expectReply: true)
     }
 
     func draft(for address: String) -> String { data.drafts[PhoneNumber.matchKey(address)] ?? "" }
@@ -366,6 +366,17 @@ final class AppModel {
         photoIndex = p
     }
 
+    /// Every control message this app sends goes out here (the call controller's too); returns the request id.
+    @discardableResult
+    func send<B: Encodable>(_ type: String, _ body: B, expectReply: Bool = false) -> Int {
+        let id = link.send(type, body, expectReply: expectReply)
+        sentForTests?(type, body, expectReply, id)
+        return id
+    }
+
+    /// Unit tests only: sees each message `send` hands to the link (type, body, expects a reply, request id).
+    @PerceptionIgnored var sentForTests: ((String, any Encodable, Bool, Int) -> Void)?
+
     private func persist() { if !AppModel.demoMode && !AppModel.runningTests { store.save(data) } }
     /// Saved at once (the outbox of a text sent from a notification must survive the app being suspended).
     func persistNow() { if !AppModel.demoMode && !AppModel.runningTests { store.saveNow(data) } }
@@ -373,6 +384,9 @@ final class AppModel {
     /// Unit tests only: start from the given snapshot with no sync in progress.
     func resetForTests(_ snapshot: Snapshot = Snapshot()) {
         precondition(AppModel.runningTests)
+        if linkState.isConnected { linkChanged(.searching) }
+        linkState = .unpaired; sentForTests = nil; pendingRead = [:]
+        activeCalls = [:]; remoteCalls = []; extensionPort.inCall = false
         data = snapshot
         pendingIds = SyncIds(sms: [], calls: []); incomingContacts = []; contactsPageStart = true
         smsIndex = [:]; pendingSms = [:]; incrementalSync = false
@@ -411,17 +425,17 @@ final class AppModel {
         // skip the rest of it.
         let lastSms = full ? 0 : (data.smsSyncedUpTo ?? (data.sms.map(\.id).max() ?? 0))
         let lastCall = full ? 0 : (data.recents.map(\.id).max() ?? 0)
-        link.send(MsgType.sync, SyncBodyV1(sms: lastSms, calls: lastCall, contacts: full ? "" : data.contactsVersion,
+        send(MsgType.sync, SyncBodyV1(sms: lastSms, calls: lastCall, contacts: full ? "" : data.contactsVersion,
                                            codecs: CallAudio.supportedCodecs,
                                            client: ClientHello(kind: Platform.kind, name: Platform.clientName),
                                            caps: extensions.caps.isEmpty ? nil : extensions.caps))
         // Conversations read while out of reach.
-        for (thread, upTo) in pendingRead { link.send(MsgType.smsRead, SmsRead(thread: thread, upTo: upTo)) }
+        for (thread, upTo) in pendingRead { send(MsgType.smsRead, SmsRead(thread: thread, upTo: upTo)) }
         pendingRead.removeAll()
         // Once: everything read on this device before read state was shared with the Android phone.
         if !UserDefaults.standard.bool(forKey: "readStateBackfilled") {
             UserDefaults.standard.set(true, forKey: "readStateBackfilled")
-            for (thread, upTo) in data.readUpTo where upTo > 0 { link.send(MsgType.smsRead, SmsRead(thread: thread, upTo: upTo)) }
+            for (thread, upTo) in data.readUpTo where upTo > 0 { send(MsgType.smsRead, SmsRead(thread: thread, upTo: upTo)) }
         }
     }
 
@@ -444,7 +458,7 @@ final class AppModel {
         data.sms.append(placeholder)
         setDraft("", for: to)
         if linkState.isConnected {
-            let id = link.send(MsgType.smsSend, SmsSend(to: to, body: text, sub: sub), expectReply: true)
+            let id = send(MsgType.smsSend, SmsSend(to: to, body: text, sub: sub), expectReply: true)
             pendingSms[id] = placeholder
         } else {
             outbox.append(OutboxItem(to: to, body: text, sub: sub, placeholder: localId))
@@ -458,7 +472,7 @@ final class AppModel {
         outbox = []
         persist()
         for o in items {
-            let id = link.send(MsgType.smsSend, SmsSend(to: o.to, body: o.body, sub: o.sub), expectReply: true)
+            let id = send(MsgType.smsSend, SmsSend(to: o.to, body: o.body, sub: o.sub), expectReply: true)
             if let p = data.sms.first(where: { $0.id == o.placeholder }) { pendingSms[id] = p }
         }
     }
@@ -479,7 +493,7 @@ final class AppModel {
     }
 
     func addContact(name: String, phones: [Phone], emails: [String]) {
-        link.send(MsgType.contactAdd, ContactAdd(name: name, phones: phones, emails: emails), expectReply: true)
+        send(MsgType.contactAdd, ContactAdd(name: name, phones: phones, emails: emails), expectReply: true)
     }
 
     func importContacts(_ contacts: [ImportContact]) {
@@ -495,7 +509,7 @@ final class AppModel {
             requestSync()   // all answered: fetch the Android phone's contacts once
             return
         }
-        let id = link.send(MsgType.contactAdd, ContactAdd(name: next.name, phones: next.phones, emails: next.emails),
+        let id = send(MsgType.contactAdd, ContactAdd(name: next.name, phones: next.phones, emails: next.emails),
                            expectReply: true)
         run.sent(id)
         contactImport = run
@@ -524,14 +538,14 @@ final class AppModel {
             data.contacts[i].name = name; data.contacts[i].phones = phones; data.contacts[i].emails = emails
             rebuildIndex()
         }
-        link.send(MsgType.contactUpdate, ContactUpdate(id: id, name: name, phones: phones, emails: emails), expectReply: true)
+        send(MsgType.contactUpdate, ContactUpdate(id: id, name: name, phones: phones, emails: emails), expectReply: true)
     }
 
     /// Favourites: star / unstar on the Android phone (shown at once; the phone's answer re-syncs contacts).
     func setStarred(_ id: Int64, _ on: Bool) {
         guard requireLink() else { return }
         if let i = data.contacts.firstIndex(where: { $0.id == id }) { data.contacts[i].starred = on }
-        link.send(MsgType.contactStar, ContactStar(id: id, on: on), expectReply: true)
+        send(MsgType.contactStar, ContactStar(id: id, on: on), expectReply: true)
     }
 
     var favourites: [Contact] { data.contacts.filter(\.starred) }
@@ -541,7 +555,7 @@ final class AppModel {
         guard linkState.isConnected else { return }
         netPending = "dataSub"
         net?.err = nil
-        link.send(MsgType.netSet, NetSet(what: "dataSub", on: true, sub: sub), expectReply: true)
+        send(MsgType.netSet, NetSet(what: "dataSub", on: true, sub: sub), expectReply: true)
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(35))
             guard let self, self.netPending == "dataSub" else { return }
@@ -555,7 +569,7 @@ final class AppModel {
         guard linkState.isConnected else { return }
         netPending = "rat\(slot)"
         net?.err = nil
-        link.send(MsgType.netSet, NetSet(what: "rat", on: true, slot: slot, mode: mode), expectReply: true)
+        send(MsgType.netSet, NetSet(what: "rat", on: true, slot: slot, mode: mode), expectReply: true)
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(35))
             guard let self, self.netPending == "rat\(slot)" else { return }
@@ -566,14 +580,14 @@ final class AppModel {
 
     func refreshNet() {
         guard linkState.isConnected else { return }
-        link.send(MsgType.netGet, Empty(), expectReply: true)
+        send(MsgType.netGet, Empty(), expectReply: true)
     }
 
     func setNet(_ what: String, on: Bool) {
         guard linkState.isConnected else { return }
         netPending = what
         net?.err = nil
-        link.send(MsgType.netSet, NetSet(what: what, on: on), expectReply: true)
+        send(MsgType.netSet, NetSet(what: what, on: on), expectReply: true)
         // A lost reply must not leave the switches greyed out for ever.
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(35))
@@ -592,7 +606,7 @@ final class AppModel {
             return
         }
         ussdPending = true; ussdResult = nil
-        link.send(MsgType.ussdSend, UssdSend(code: code, sub: sub), expectReply: true)
+        send(MsgType.ussdSend, UssdSend(code: code, sub: sub), expectReply: true)
         Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(40))
             guard let self, self.ussdPending else { return }
@@ -604,19 +618,19 @@ final class AppModel {
     func setFinding(_ on: Bool) {
         guard linkState.isConnected else { return }
         phoneToolError = nil
-        link.send(MsgType.phoneFind, PhoneFind(on: on), expectReply: true)
+        send(MsgType.phoneFind, PhoneFind(on: on), expectReply: true)
     }
 
     func setRinger(_ mode: String) {
         guard linkState.isConnected else { return }
         phoneToolError = nil
-        link.send(MsgType.ringerSet, RingerSet(mode: mode), expectReply: true)
+        send(MsgType.ringerSet, RingerSet(mode: mode), expectReply: true)
     }
 
     /// The Android phone's "mute its own microphone during bridged calls"; shown at once, confirmed by its next status.
     func setPhoneMicMute(_ on: Bool) {
         guard linkState.isConnected, var st = data.lastStatus, st.helper.micMute != nil else { return }
-        link.send(MsgType.audioSet, AudioSet(micMute: on))
+        send(MsgType.audioSet, AudioSet(micMute: on))
         st.helper.micMute = on
         data.lastStatus = st
     }
@@ -625,7 +639,7 @@ final class AppModel {
     /// `helper.mic`); shown at once, confirmed by its next status.
     func setPhoneMic(_ mic: String) {
         guard linkState.isConnected, var st = data.lastStatus, st.helper.mic != nil else { return }
-        link.send(MsgType.audioSet, AudioSet(mic: mic))
+        send(MsgType.audioSet, AudioSet(mic: mic))
         st.helper.mic = mic
         st.helper.micMute = mic == "mute"
         data.lastStatus = st
@@ -633,7 +647,7 @@ final class AppModel {
 
     func runSelftest() {
         selftest = nil
-        link.send(MsgType.selftest, Empty(), expectReply: true)
+        send(MsgType.selftest, Empty(), expectReply: true)
     }
 
     // MARK: link events (main actor)
