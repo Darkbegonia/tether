@@ -45,6 +45,14 @@ final class ReactionsTests: XCTestCase {
         XCTAssertNil(t.reactions[1])
     }
 
+    /// The reaction texts folded into a message are known, so deleting the message takes them along.
+    func testFoldedTextsAreKnown() {
+        let t = ReactedThread([msg(1, "hi", incoming: true), msg(2, "Loved “hi”", incoming: false),
+                               msg(3, "Liked “hi”", incoming: true), msg(4, "Liked “nothing”", incoming: true)])
+        XCTAssertEqual(t.folded[1], [2, 3])
+        XCTAssertNil(t.folded[4])
+    }
+
     func testRemovalClearsOnlyThatSide() {
         let t = ReactedThread([msg(1, "hi", incoming: true), msg(2, "Loved “hi”", incoming: false),
                                msg(3, "Loved “hi”", incoming: true), msg(4, "Removed a heart from “hi”", incoming: false)])

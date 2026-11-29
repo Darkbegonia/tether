@@ -9,34 +9,24 @@
   notice, counted a call in the status, and kept trying to start the audio helper. Ended calls are no longer re-added,
   late events for them are ignored, and any call Android itself no longer lists is ended.
 
-### iPhone app: Messages list
+### iPhone app: Messages and Contacts (thanks @ppouria)
 
 - Messages › **Edit** has **Select Messages** (with Select All): mark the selected conversations read or delete them
   (from the Android phone too); **Read All** marks every text read (missed calls keep their badge); and an **Unread**
-  filter shows only unread conversations. Swiping a conversation the other way from Delete marks it read. No wire
-  change. The Android client already selects conversations; Read All and the Unread filter are not in it yet.
-
-### iPhone app: message actions
-
+  filter shows only unread conversations. Swiping a conversation the other way from Delete marks it read (#45).
 - Touch and hold a message: **Select Text** copies any part of it; **Forward** puts it into a new text; **Select**
-  picks several messages to delete (from the Android phone too), copy or forward together. No wire change. The Android
-  client already selects texts and part of a text; forwarding is not in it yet.
-
-### iPhone app: reactions
-
+  picks several messages to delete (from the Android phone too), copy or forward together (#46).
 - Reaction texts (`Loved “…”`, `Reacted 🎉 to “…”` and their removals, in Apple's English wording) show as reactions
-  on the message they quote; one that matches no message stays a normal text.
-- Double-tap a message, or touch and hold it › **React**, to send one of six reactions. SMS has no reactions, so it is
-  sent as that text; a confirmation says so and about how many SMS it takes. No wire change. Not in the Android client
-  yet.
-
-### iPhone app: import contacts
-
+  on the message they quote; one that matches no message stays a normal text. Double-tap a message, or touch and hold
+  it › **React**, to send one of six reactions. SMS has no reactions, so it is sent as that text; a confirmation says
+  so and about how many SMS it takes. Deleting a message deletes the reaction texts shown on it (#41, #48).
 - Contacts › **+** › **Import from iPhone** adds this iPhone's contacts to the Android phone. iOS asks what the app may
   read (all contacts, or on iOS 18 only chosen ones); contacts whose number (or, without one, e-mail address) the
-  Android phone already has are skipped. Names, numbers and e-mail addresses are copied. Google contacts are included
-  when the account syncs contacts on the iPhone. No wire change (one `contact.add` at a time). Not in the Android client,
-  which runs on a phone with its own Contacts app.
+  Android phone already has are skipped. Names, numbers and e-mail addresses are copied, one `contact.add` at a time,
+  over the link only. Google contacts are included when the account syncs contacts on the iPhone (#42, #47).
+- No wire change. The Android client: it already selects conversations, texts and part of a text; Read All, the
+  Unread filter, forwarding and reactions are not in it yet (these pull requests were for the iPhone). Contact import
+  is iPhone only: the client runs on an Android phone, which has its own Contacts app and accounts.
 
 ## 1.3.0 — 2026-11-28
 

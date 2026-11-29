@@ -67,6 +67,7 @@ there is no way to put Tether in the button list of the Contacts app or to make 
   double-tap a bubble (or touch and hold it › *React*) and pick one of six; choosing yours again takes it back. A
   confirmation shows that it is sent as a text and about how many SMS it takes (the quotes make it UCS-2, so long or
   Persian messages take several). The other side sees that text, unless their messaging app shows it as a reaction.
+  Deleting a message also deletes the reaction texts shown on it.
 - Search finds names, numbers and message text.
 
 ## Contacts and Recents

@@ -321,9 +321,11 @@ struct ThreadView: View {
         // Reaction texts show on the message they quote, not as bubbles of their own.
         let reacted = ReactedThread(msgs)
         let name = model.displayName(address)
-        // In the transcript's order; a message deleted meanwhile is no longer selected.
-        let chosen = msgs.filter { picked.contains($0.id) }
-        let allChosen = !msgs.isEmpty && chosen.count == msgs.count
+        // In the transcript's order, of the bubbles shown (reaction texts folded into one are not); a message deleted
+        // meanwhile is no longer selected.
+        let shown = reacted.messages
+        let chosen = shown.filter { picked.contains($0.id) }
+        let allChosen = !shown.isEmpty && chosen.count == shown.count
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -333,6 +335,7 @@ struct ThreadView: View {
                                 .padding(.top, 14).padding(.bottom, 6)
                         }
                         Bubble(message: r.message, tail: r.tail, reactions: reacted.reactions[r.message.id] ?? [],
+                               reactionTexts: reacted.folded[r.message.id] ?? [],
                                onReact: { model.sendSms(to: address, body: $0, sub: sub) },
                                onSelectText: { hideKeyboard(); selectingText = r.message },
                                onForward: { forward([r.message]) },
@@ -372,7 +375,7 @@ struct ThreadView: View {
             ToolbarItem(placement: .navigationBarLeading) {
                 if selecting {
                     Button(allChosen ? LocalizedStringKey("Deselect All") : LocalizedStringKey("Select All")) {
-                        picked = allChosen ? [] : Set(msgs.map(\.id))
+                        picked = allChosen ? [] : Set(shown.map(\.id))
                     }
                 }
             }
@@ -417,7 +420,8 @@ struct ThreadView: View {
         .confirmationDialog("\(chosen.count) Selected", isPresented: $confirmDeletePicked, titleVisibility: .visible) {
             Button(chosen.count == 1 ? LocalizedStringKey("Delete Message") : LocalizedStringKey("Delete \(chosen.count) Messages"),
                    role: .destructive) {
-                model.deleteMessages(chosen.map(\.id))
+                // The reactions on a deleted message go with it (they would come back as texts of their own).
+                model.deleteMessages(chosen.flatMap { [$0.id] + (reacted.folded[$0.id] ?? []) })
                 finishSelecting()
             }
         } message: {
@@ -570,6 +574,8 @@ struct Bubble: View {
     let message: Sms
     var tail = true
     var reactions: [ReactionMark] = []
+    /// The ids of the reaction texts shown as `reactions`: deleted with this message.
+    var reactionTexts: [Int64] = []
     /// Sends a reaction text to the other side.
     var onReact: (String) -> Void = { _ in }
     var onSelectText: () -> Void = {}
@@ -675,7 +681,7 @@ struct Bubble: View {
         }
         #endif
         .confirmationDialog("Delete Message", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete Message", role: .destructive) { model.deleteMessages([message.id]) }
+            Button("Delete Message", role: .destructive) { model.deleteMessages([message.id] + reactionTexts) }
         } message: {
             Text("This message will be deleted from your Android phone and all your devices.")
         }

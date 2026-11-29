@@ -97,17 +97,21 @@ struct ReactedThread {
     let messages: [Sms]
     /// By message id.
     let reactions: [Int64: [ReactionMark]]
+    /// By message id: the reaction texts folded into it (deleting the message deletes them too).
+    let folded: [Int64: [Int64]]
 
     /// `ordered` is one conversation, oldest first. A reaction text whose quoted message is not found stays a normal
     /// message, and so does one that could not be sent (it shows Not Delivered).
     init(_ ordered: [Sms]) {
         var shown: [Sms] = []
         var marks: [Int64: [ReactionMark]] = [:]
+        var carriers: [Int64: [Int64]] = [:]
         for m in ordered {
             guard m.box != 5, let reaction = Tapback.parse(m.body), let target = Self.target(of: reaction.quoted, in: shown) else {
                 shown.append(m)
                 continue
             }
+            carriers[target, default: []].append(m.id)
             let mine = !m.incoming
             var list = marks[target] ?? []
             if reaction.removes {
@@ -120,6 +124,7 @@ struct ReactedThread {
         }
         messages = shown
         reactions = marks
+        folded = carriers
     }
 
     /// The latest earlier message with exactly the quoted text, or starting with it when the quote was cut short.
