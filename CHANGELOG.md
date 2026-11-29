@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.3.2 — 2026-11-29
+
 ### Android phone: a clearer main screen
 
 - Setup goes one step at a time: a progress bar, the next step with a short explanation and its one button at the
