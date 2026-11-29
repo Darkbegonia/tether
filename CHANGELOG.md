@@ -28,6 +28,8 @@
   channel) with **Call back**; opening the recent calls marks them seen.
 - Android 14+: the Setup card asks for full-screen notifications when Android has not allowed them (without them an
   incoming call on the locked phone shows only a notification).
+- The call volume Tether lowers during a bridged call is put back even when the app's process ended during the call
+  (an update, a crash); before, later calls on the phone itself stayed at the lowest volume.
 
 ### iPhone app: Messages and Contacts (thanks @ppouria)
 

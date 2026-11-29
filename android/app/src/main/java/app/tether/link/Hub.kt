@@ -53,6 +53,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         /** "This phone's microphone during bridged calls": MicPath.Setting auto (default) | mute | open (issue #2). */
         const val PREF_MIC = "phone_mic"
         const val PREF_CALL_SCREEN = "call_screen_bridged"
+        const val PREF_SAVED_VOLUME = "call_volume_before_bridge"
         /** Debug flag (adb): validate send/dial/add without touching the radio or the provider. */
         @Volatile var dryRun = false
     }
@@ -173,6 +174,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         pulseBurst()   // a restart drops the iPhone's session like an app close does
         audioCtl.scheduleWithFixedDelay({ runCatching { audio.reconcile() }.onFailure { Log.e(TAG, "audio reconcile", it) } }, 1, 1, TimeUnit.SECONDS)
         audioCtl.execute { keepHelperWarm() }
+        audioCtl.execute { runCatching { audio.restoreVolume() } }
         // Follow the hotspot / Bluetooth PAN coming and going (the proxy and its PAC answer there only).
         work.scheduleWithFixedDelay({ runCatching { share.refresh() }; runCatching { LinkService.running?.peripheral?.ensureAdvertising() } }, 2, 10, TimeUnit.SECONDS)
         // JIT-compile the Opus encoder/decoder now: cold, the first seconds of a call cost 3-4× more per frame.
@@ -902,7 +904,8 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         private var restarts = 0
         /** What the helper was last told: the bridged call is active (the uplink flows only then). */
         @Volatile private var sentActive = false
-        private var savedVolume = -1
+        /** The call volume before a bridged call lowered it, kept across process restarts (SavedVolume). */
+        private val savedVolume = SavedVolume({ app.prefs.getInt(PREF_SAVED_VOLUME, -1) }, { app.prefs.edit().putInt(PREF_SAVED_VOLUME, it).apply() })
         @Volatile private var volumeRaisedSaid = false
         /** When the client with the call's audio lost its link (elapsed ms; 0: it has one), see AudioOwner.holdForReconnect. */
         @Volatile private var targetLostAt = 0L
@@ -1284,6 +1287,13 @@ class Hub(private val app: TetherApp) : ConnectionListener {
             runCatching { checkNoCallAudio() }.onFailure { Log.w(TAG, "no-call-audio check: ${it.message}") }
         }
 
+        /** At process start: a call volume an earlier process lowered for a bridged call comes back (SavedVolume). */
+        fun restoreVolume() {
+            lock.lock()
+            try { if (!running && savedVolume.saved) { LinkLog.add("call audio: the call volume lowered by an earlier run is put back"); quietLocalEarpiece(false) } }
+            finally { lock.unlock() }
+        }
+
         fun pause() { paused = true; audioCtl.submit { reconcile() }.get() }
         fun resume() { paused = false; audioCtl.execute { reconcile() } }
 
@@ -1446,14 +1456,13 @@ class Hub(private val app: TetherApp) : ConnectionListener {
                 if (on) {
                     val min = if (android.os.Build.VERSION.SDK_INT >= 28) am.getStreamMinVolume(s) else 0
                     val now = am.getStreamVolume(s)
-                    if (savedVolume < 0) savedVolume = now
+                    if (!savedVolume.saved) savedVolume.save(now)
                     else if (now <= min) return
                     else if (!volumeRaisedSaid) { volumeRaisedSaid = true; LinkLog.add("call audio: the phone's call volume rose to $now during the bridged call: lowered to $min again") }
                     am.setStreamVolume(s, min, 0)
-                } else if (savedVolume >= 0) {
+                } else savedVolume.takeBack()?.let { v ->
                     volumeRaisedSaid = false
-                    am.setStreamVolume(s, savedVolume, 0)
-                    savedVolume = -1
+                    am.setStreamVolume(s, v, 0)
                 }
             } catch (t: Throwable) {
                 Log.w(TAG, "volume change refused: ${t.message}")
