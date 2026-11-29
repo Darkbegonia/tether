@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Android client
+
+- Microphone capture during a call now waits for the foreground service's microphone promotion to succeed, retries
+  from a visible screen when started from the background or after granting permission mid-call, and keeps one recorder
+  through cleanup (#54, thanks @Shabdin-A).
+
 ### Tests
 
 - Android phone Hub end-to-end tests (`HubCallsTest`, `HubTextsTest`, `HubContactsTest`, `HubSyncTest`, `HubToolsTest`),

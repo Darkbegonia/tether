@@ -381,7 +381,8 @@
         {"file": "ios/TetherCore/Tests/TetherCoreTests/LibOpusTests.swift", "tests": ["LibOpusTests"]},
         {"file": "ios/TetherCore/Tests/TetherCoreTests/PlayoutTests.swift", "tests": ["PlayoutTests"]},
         {"file": "ios/TetherCore/Tests/TetherCoreTests/PlayoutTraceTests.swift", "tests": ["PlayoutTraceTests"]},
-        {"file": "android/client/src/test/java/app/tether/client/PlayoutTest.kt", "tests": ["PlayoutTest"]}
+        {"file": "android/client/src/test/java/app/tether/client/PlayoutTest.kt", "tests": ["PlayoutTest"]},
+        {"file": "android/client/src/test/java/app/tether/client/MicForegroundTest.kt", "tests": ["MicForegroundTest"]}
       ]
     },
     {
