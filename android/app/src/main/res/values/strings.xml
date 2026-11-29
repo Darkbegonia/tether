@@ -31,7 +31,7 @@
     <string name="help_permissions">Tap Grant and allow everything Tether asks for: phone, SMS, contacts, call log, nearby devices (Bluetooth) and notifications. Tether passes them on to your iPhone; nothing leaves your devices.</string>
     <string name="help_dialer">Tap Set and choose Tether as the default phone app, so calls can be answered and made from the iPhone.</string>
     <string name="help_battery">Tap Set and allow unrestricted battery use, so Android does not stop Tether while the phone sits in a bag.</string>
-    <string name="help_adb">One time only, needs Wi-Fi. Turn on Developer options (Settings › About phone › Software information: tap Build number 7 times). Tap Pair: Tether opens Developer options and posts a notification. Turn on Wireless debugging, tap Pair device with pairing code, then type the 6-digit code into Tether\'s notification. This lets Tether carry call audio.</string>
+    <string name="help_adb">One time only, needs Wi-Fi (this pairs Tether with this same phone, not with a second phone or a computer). Turn on Developer options (Settings › About phone › Software information: tap Build number 7 times). Tap Pair: Tether opens Developer options and posts a notification. Turn on Wireless debugging, tap Pair device with pairing code, then, while the 6-digit code is still on screen, type it into Tether\'s notification. This lets Tether carry call audio.</string>
     <string name="help_pair_next">Next: tap Pair iPhone below and scan the code with the iPhone.</string>
     <string name="pair_old_app">iPhone app 1.1 or older? Show the old code</string>
     <string name="pair_new_code">Show the new code</string>

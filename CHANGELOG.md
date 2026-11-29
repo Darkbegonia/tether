@@ -64,6 +64,48 @@
   without a full-screen pop-up). The link dropped, the call stayed on the phone and the link came back only after it.
   The call notification is then the plain one with the same buttons, and a refused notification can no longer end the
   app (#43).
+- **One silent call no longer takes call audio away for good.** A call whose downlink read only zeros for 6 s marked
+  the phone as "gives no call audio", although a far end that says nothing at the start of a VoLTE call gives exact
+  zeros too. Now such a call goes back to the phone after 15 s for that call only, the next call is bridged again, and
+  the phone is remembered as giving no call audio only after 2 such calls in a row (a call that heard audio sets the
+  count back; a reinstall tries again) (#44). Thanks @hffygg.
+- The audio helper's row in Setup says why the helper did not start, Start answers in a toast, and while it keeps
+  failing the row offers to pair Wireless debugging again (#44). Thanks @hffygg.
+- **Carrier codes for carriers that refuse Android's USSD API.** Codes still go through Android's background API
+  first (it needs no screen and works while the phone is locked). Once a SIM's carrier has refused it twice in a row,
+  and Wireless debugging is paired, that SIM's codes are dialed as the phone's own dialer does and the answer is read
+  from the phone's USSD dialog; a carrier menu then stays open and can be answered from the Android client
+  (`ussd.reply` / `ussd.cancel`, protocol §5). Never both for one code (#44). Thanks @hffygg.
+- **Scheduled texts** (from the Android client): the phone keeps the text and sends it at its time with an alarm, also
+  with no client connected and after a restart; a text whose time passed more than an hour ago while the phone was
+  off is not sent late but marked "missed". Test clients can never schedule. Exact alarms are allowed through Tether's
+  adb at setup (Android 12+) (#44). Thanks @hffygg.
+- Bluetooth tethering is also recognised on phones whose Bluetooth tethering interface is `bnep*` or `pan*`, or whose
+  Bluetooth service reports `isTetheringOn`; Share VPN then lists that address as Bluetooth. The Wireless debugging
+  step in Setup says that it pairs Tether with this same phone, to type the code while it is on screen, and in Persian
+  names the English menu items (#49). Thanks @ketabchi-ar.
+
+### Android client
+
+- Scheduled texts: hold Send, pick later today, tonight, tomorrow morning or a date and time; they show as dashed
+  bubbles in the chat and in a Scheduled list (send now, change, delete) (#44).
+- Chat categories (Personal, Codes, Banking, Other, sorted by sender and content, English and Persian) and folders of
+  one's own as chips above the Messages list: arranged by dragging, built-in ones hidden, several chats moved in one
+  step; kept on this phone only (#44).
+- Reply and Cancel for a carrier menu left open on the Android phone; "Sent" / "Delivered" under texts sent from the
+  client; missed calls and texts in their own notification groups; Link's Network, Pairing and Diagnostics as their own
+  pages; the full-screen-notification warning only while calls ring in Tether's own call screen (#44).
+- Calls dialed from the client play the ringback and the network's announcements from the start of dialing: the
+  connection was marked initialized after dialing, which put it back to "new" until the call was answered (#44).
+  Thanks @hffygg for all of these.
+
+### iPhone
+
+- No change in the app. Scheduled texts, carrier-menu replies and chat categories came from a contributor without an
+  iPhone and are tested on Android only; the iPhone app ignores the new messages and works as before (its menu replies
+  still go out as a new code). TetherCore knows them for SDK users and the contract tests: `MsgType.ussdReply`,
+  `ussdCancel`, `smsSchedule`, `smsUnschedule`, `smsScheduled`, `UssdReply`, `SmsSchedule`, `SmsUnschedule`,
+  `SmsScheduled`, `UssdResult.session`, `StatusBody.PhoneTools.schedule`.
 
 ## 1.3.0 — 2026-11-28
 
