@@ -55,7 +55,8 @@ class TetherUITestCase: XCTestCase {
     func assertOff(_ id: String, _ message: String, opens: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         let b = wait(button(id), "\(id) is not on screen", file: file, line: line)
         XCTAssertFalse(b.isEnabled, message, file: file, line: line)
-        b.tap()
+        // A tap on the spot, as a finger would: iOS 26 refuses to scroll a disabled bar button "to visible" for b.tap().
+        b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertFalse(opens.waitForExistence(timeout: 1.5), "\(message) (a tap opened it)", file: file, line: line)
     }
 
