@@ -13,6 +13,12 @@
   translated shows in English. App names stay untranslated. Section titles in capitals follow the screen's language,
   so Turkish gets "İ" (#39).
 
+### Tests
+
+- `tools/device-test.sh --ui` checks the Android phone's own screens on the test line in one command: answer from
+  the notification, the call screen's buttons, Mute, keypad tones, call waiting (Hold and answer, Swap), both calls
+  ended, the dial pad. Buttons are found in every app language; skipped when the phone is locked.
+
 ## 1.3.1 — 2026-11-29
 
 ### Android phone

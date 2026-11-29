@@ -38,7 +38,8 @@ Docs, translations (English / Persian) and device reports are as welcome as code
    ```bash
    tools/test-all.sh
    ```
-   With the Android phone attached, also `tools/device-test.sh` (test line only, no real calls).
+   With the Android phone attached, also `tools/device-test.sh` (test line only, no real calls), and for a change
+   to the phone's own call screen or dial pad `tools/device-test.sh --ui` (it taps the screen; keep the phone unlocked).
 2. A change to the wire format updates `protocol/PROTOCOL.md`, both implementations and, for crypto or framing,
    the vectors and the message fixtures in `protocol/fixtures/` (`swift run tether-vectors` in `ios/TetherCore`, then copy `vectors.json` to `protocol/` and to the
    TetherCore tests).

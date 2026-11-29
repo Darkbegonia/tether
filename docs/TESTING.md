@@ -39,7 +39,23 @@ Automatic tests cannot see Bluetooth, the phone network or audio hardware. With 
 ```bash
 tools/device-test.sh             # test-line calls (answer, decline, remote hang-up, outgoing), a dry sync, phone tools
 tools/device-test.sh --iphone    # also one auto-answered test call through the linked iPhone (it rings the iPhone)
+tools/device-test.sh --ui        # also the Android phone's own screens on the test line (it taps the screen)
 ```
+
+`--ui` drives the Android phone's call screen and dial pad the way a person would, with `adb shell input tap` on what
+`uiautomator dump` shows: two test calls ring (`+10000000001`, `+10000000002`, with `dbg.sh only none` so the iPhone
+stays quiet; `only off` always runs at the end, even on Ctrl-C), the first is answered from the notification shade, the
+call screen must show Mute, Keypad, the audio route, Hold, End and a running duration; Mute is checked in Telecom
+(`dumpsys telecom`: reported "unknown" when the phone's Telecom does not say), the keypad's "1" must reach Telecom
+(`playDtmfTone` in logcat within 2 s); the second call shows Decline, Hold and answer, End and answer, Hold and answer
+puts the first on hold, Swap changes them over, both end (Telecom's `mCalls` empty, Tether counts 0 calls, no call
+notification left); last, the main screen's "Keypad and recent calls" opens the dial pad with its digits and a Call
+button per SIM. Run it before tagging a release, with the phone unlocked, screen on, face up and not in a call: it is
+skipped (never unlocked) when the phone is locked or dark. Buttons are found by their labels in every language the app
+has (English, Persian, Turkish, read from `res/values*/strings.xml`), so it works on a phone in any of them. It prints
+nothing from the screen: the dial pad's recent calls are real ones, so only their rows are counted. The parsing lives
+in `tools/android-ui.py` (its `selftest`, against hand-written dumps, runs in `tools/test-all.sh` and CI); a new
+button on the phone's call screen or dial pad gets a check there and in `device-test.sh`.
 
 Both use only Tether's self-managed test line and test numbers: no real call or text, nothing written to the phone's
 call log, contacts or messages. Install the builds you want to test first ([BUILD.md](BUILD.md)). For call audio,

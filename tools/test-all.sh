@@ -38,6 +38,7 @@ step "whitespace (git diff --check)" git diff --check HEAD
 step "script syntax" sh -c 'sh -n tools/dbg.sh && sh -n tools/lib.sh && zsh -n tools/reinstall-ios.sh && zsh -n tools/device-test.sh && zsh -n tools/check-private.sh && zsh -n tools/release.sh'
 step "privacy scan (tracked changes)" tools/check-private.sh
 step "AltStore source (generate + validate)" python3 tools/altstore-source.py selftest
+step "device-test --ui parsers (selftest)" python3 tools/android-ui.py selftest
 step "docs links" python3 tools/check-docs-links.py
 step "guardrails (theme, identity)" python3 tools/check-guardrails.py
 
