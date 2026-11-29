@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Android phone
+
+- A call that ended could come back as a call "still going" for hours: a call event Android delivered just after the
+  call's removal registered it again under a new id. The phone then kept its call notification or the "No call audio"
+  notice, counted a call in the status, and kept trying to start the audio helper. Ended calls are no longer re-added,
+  late events for them are ignored, and any call Android itself no longer lists is ended.
+
 ## 1.3.0 — 2026-11-28
 
 ### Updates

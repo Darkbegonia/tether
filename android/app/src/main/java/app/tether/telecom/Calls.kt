@@ -34,11 +34,36 @@ import java.util.concurrent.CopyOnWriteArrayList
 fun <C> chooseCall(cid: String, calls: Map<String, C>, ended: Set<String>): C? =
     calls[cid] ?: if (cid in ended) null else calls.values.singleOrNull()
 
+/**
+ * Calls and their ids. Only [register] adds a call; looking an id up never does. Until 1.3.0 the lookup added any call
+ * it did not know: Android delivers a call's state and details callbacks through posted messages, and one that came
+ * after onCallRemoved put the ended call back under a new id, where nothing ever removed it (Galaxy A54, 2026-11-29: a
+ * call "still going" hours later, the phone's no-call-audio notice and its helper restarts with it).
+ */
+class CallTable<C : Any>(private val newId: () -> String) {
+    private val byId = ConcurrentHashMap<String, C>()
+    private val ids = ConcurrentHashMap<C, String>()
+
+    @Synchronized fun register(c: C): String = ids[c] ?: newId().also { ids[c] = it; byId[it] = c }
+    fun idOf(c: C): String? = ids[c]
+    operator fun get(id: String): C? = byId[id]
+    val byIds: Map<String, C> get() = byId
+    fun values(): List<C> = byId.values.toList()
+    @Synchronized fun remove(c: C): String? = ids.remove(c)?.also { byId.remove(it) }
+
+    /** Removes every call Android no longer has ([live]): returns them with their ids. */
+    @Synchronized fun pruneTo(live: Collection<C>): List<Pair<C, String>> {
+        val keep = live.toSet()
+        return ids.entries.filter { it.key !in keep }.map { it.key to it.value }.onEach { remove(it.first) }
+    }
+}
+
 /** Tracks live calls (from our InCallService) and executes call actions coming from the iPhone. */
 object CallRegistry {
     const val TAG = "Tether"
-    private val calls = ConcurrentHashMap<String, Call>()
-    private val ids = ConcurrentHashMap<Call, String>()
+    private val table = CallTable<Call> { UUID.randomUUID().toString().substring(0, 8) }
+    /** Ids of calls already removed, for a late callback's or a screen's last look (never re-added). */
+    private val goneIds = java.util.Collections.synchronizedMap(java.util.WeakHashMap<Call, String>())
     private val listeners = CopyOnWriteArrayList<(CallInfo) -> Unit>()
     @Volatile var service: TetherInCallService? = null
     private val main = Handler(Looper.getMainLooper())
@@ -46,23 +71,27 @@ object CallRegistry {
 
     fun addListener(l: (CallInfo) -> Unit) { listeners.add(l) }
 
-    fun cidOf(c: Call): String = ids.getOrPut(c) { UUID.randomUUID().toString().substring(0, 8).also { calls[it] = c } }
+    /** The id of a call this registry knows (or knew); never adds the call. */
+    fun cidOf(c: Call): String = table.idOf(c) ?: goneIds[c] ?: "gone"
 
-    fun list(): List<CallInfo> = calls.values.map(::info)
+    /** Whether [c] is a call this registry tracks now (a late callback for a removed call is not). */
+    fun isTracked(c: Call): Boolean = table.idOf(c) != null
+
+    fun list(): List<CallInfo> { prune(); return table.values().map(::info) }
 
     /** Exactly this call (no "the only call" fallback), and only on Tether's own test line: what a test client may touch. */
     fun isTestCall(ctx: android.content.Context, cid: String): Boolean =
-        calls[cid]?.details?.accountHandle == TestConnectionService.handle(ctx)
+        table[cid]?.details?.accountHandle == TestConnectionService.handle(ctx)
 
-    fun active(): List<Call> = calls.values.toList()
+    fun active(): List<Call> { prune(); return table.values() }
 
-    fun hasActiveCall() = calls.values.any { it.stateCompat() == Call.STATE_ACTIVE }
+    fun hasActiveCall() = active().any { it.stateCompat() == Call.STATE_ACTIVE }
 
     /**
      * Audio is bridged while a call is active or on hold, and also while an outgoing call is dialing,
      * so the iPhone hears the network's ringback.
      */
-    fun wantsAudio() = calls.values.any {
+    fun wantsAudio() = active().any {
         when (it.stateCompat()) {
             Call.STATE_ACTIVE, Call.STATE_HOLDING -> true
             Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_PULLING_CALL -> it.isOutgoing()
@@ -71,7 +100,7 @@ object CallRegistry {
     }
 
     internal fun added(c: Call) {
-        cidOf(c)
+        table.register(c)
         c.registerCallback(callback)
         publish(c)
     }
@@ -79,11 +108,29 @@ object CallRegistry {
     internal fun removed(c: Call) {
         c.unregisterCallback(callback)
         // Calls never registered (blocked callers, other apps' VoIP calls) end without telling anyone.
-        val cid = ids.remove(c) ?: run { firstOutgoing.remove(c); return }
-        calls.remove(cid)
+        val cid = table.remove(c) ?: run { firstOutgoing.remove(c); return }
+        ended(c, cid)
+    }
+
+    private fun ended(c: Call, cid: String) {
+        goneIds[c] = cid
         endedIds.add(cid)
         listeners.forEach { it(info(c, cid).copy(state = "ended")) }
         firstOutgoing.remove(c)
+    }
+
+    /**
+     * Drops calls Android no longer has: the in-call service's own list is the truth (no service bound: Telecom has no
+     * calls). A safety net behind [removed], so a missed removal can never leave a call "going" for hours.
+     */
+    private fun prune() {
+        // Read off the main thread too (audio control): a list Telecom changes meanwhile is skipped, not trusted.
+        val live = runCatching { service?.calls?.toList() ?: emptyList() }.getOrNull() ?: return
+        for ((c, cid) in table.pruneTo(live)) {
+            Log.w(TAG, "call $cid is gone from Android without a removal: ended")
+            runCatching { c.unregisterCallback(callback) }
+            ended(c, cid)
+        }
     }
 
     /** Before Android 10: whether each call is outgoing, fixed by the state it was first seen in (see [isOutgoing]). */
@@ -99,6 +146,7 @@ object CallRegistry {
     }
 
     private fun publish(c: Call) {
+        if (!isTracked(c)) return   // a callback posted before the call was removed (see CallTable)
         val i = info(c)
         listeners.forEach { it(i) }
     }
@@ -123,9 +171,9 @@ object CallRegistry {
             d.can(Call.Details.CAPABILITY_HOLD), d.disconnectCause?.let { CallTone.of(it.tone) })
     }
 
-    fun answer(cid: String) = calls[cid]?.answer(VideoProfile.STATE_AUDIO_ONLY) != null
+    fun answer(cid: String) = table[cid]?.answer(VideoProfile.STATE_AUDIO_ONLY) != null
     /** The call for an id from a client; if the id is unknown (e.g. the Android phone app restarted) but only one call exists, that one. */
-    private fun callFor(cid: String): Call? = chooseCall(cid, calls, endedIds)?.also { if (calls[cid] == null) Log.w(TAG, "call $cid unknown, using the only call") }
+    private fun callFor(cid: String): Call? = chooseCall(cid, table.byIds, endedIds)?.also { if (table[cid] == null) Log.w(TAG, "call $cid unknown, using the only call") }
 
     /** Reject a ringing call; a call that is no longer ringing is ended instead (the client's view was late). */
     fun reject(cid: String): Boolean {
@@ -141,10 +189,10 @@ object CallRegistry {
         Log.i(TAG, "end requested for $cid (${stateName(c.stateCompat())})")
         return true
     }
-    fun hold(cid: String, on: Boolean) = calls[cid]?.let { if (on) it.hold() else it.unhold() } != null
+    fun hold(cid: String, on: Boolean) = table[cid]?.let { if (on) it.hold() else it.unhold() } != null
 
     fun dtmf(cid: String, digit: Char): Boolean {
-        val c = calls[cid] ?: calls.values.firstOrNull { it.stateCompat() == Call.STATE_ACTIVE } ?: return false
+        val c = table[cid] ?: table.values().firstOrNull { it.stateCompat() == Call.STATE_ACTIVE } ?: return false
         if (digit !in "0123456789*#") return false
         c.playDtmfTone(digit)
         main.postDelayed({ c.stopDtmfTone() }, 180)
@@ -206,7 +254,8 @@ class TetherInCallService : InCallService() {
 
     private val uiCallback = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
-            if (state == Call.STATE_DISCONNECTED) return
+            // Not for a call already removed: a late callback re-posted its ongoing-call notification (see CallTable).
+            if (state == Call.STATE_DISCONNECTED || !CallRegistry.isTracked(call)) return
             showCallUi(call)
         }
     }
