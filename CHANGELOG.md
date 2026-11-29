@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### iPhone
+
+- Messages: tapping a conversation opens it again. Since 1.3.1 the list kept its selection mode switched on, so a tap
+  selected the conversation instead of opening it.
+
 ### Languages
 
 - Turkish (Türkçe) in the Android app, the Android client and the iPhone app, best effort: a string not yet

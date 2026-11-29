@@ -56,7 +56,9 @@ struct MessagesView: View {
 
     @ViewBuilder private var bodyContent: some View {
         NavigationStack(path: $path) {
-            List(selection: $selection) {
+            // The selection binding only while selecting: with it, a tap on a row selects the conversation instead of
+            // opening it (iOS treats the row's tag, the thread id, as a selection). Opening a conversation broke in 1.3.1.
+            List(selection: selecting ? $selection : nil) {
                 // Search hits are messages, whose ids must not mix with the selected conversations' ids.
                 if !search.isEmpty && !selecting {
                     let hits = searchHits
