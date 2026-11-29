@@ -106,6 +106,11 @@ xcodebuild test … -only-testing:TetherUITests/MessagesUITests/testTappingAConv
 
 In Xcode: the **TetherUI** scheme, ⌘U. The suite takes a few minutes; `tools/test-all.sh --no-ui` skips it.
 
+On CI (the Apple job) the iPhone unit tests and UI tests run a failed test again up to twice
+(`-retry-tests-on-failure -test-iterations 3`): CallKit and the Simulator answer on their own schedule on the slower
+runner. A real regression fails all three runs. When the step fails, "iPhone test failures" prints every failed test
+with its assertion message, so the log says why without downloading the result bundle.
+
 Writing one: subclass `TetherUITestCase` (`UITestSupport.swift`): `launch([...])` with the demo arguments the flow
 needs, then `tap`, `wait`, `waitGone`, `hold`, `scrollTo`, `dismissDialog`. Find elements by accessibility identifier
 (`conversation.<thread>`, `bubble.<id>`, `incall.end`, …), added in the view with `.accessibilityIdentifier`, which

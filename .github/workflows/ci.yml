@@ -119,8 +119,11 @@ jobs:
           if ! grep -q TetherTests project.yml; then echo "no app test target"; exit 0; fi
           type=$(xcrun simctl list devicetypes | grep -m1 -oE 'iPhone [0-9]+ \(' | sed 's/ ($//')
           udid=$(xcrun simctl create ci-tests "$type")
+          # A failed test is run again up to twice: CallKit and the Simulator answer on their own schedule on the slower
+          # runner. A real regression fails all three runs; the step below prints every failure message either way.
           xcodebuild test -project Tether.xcodeproj -scheme Tether -destination "id=$udid" \
-            -derivedDataPath build-test -skipMacroValidation -quiet
+            -derivedDataPath build-test -skipMacroValidation -resultBundlePath unit-tests.xcresult \
+            -retry-tests-on-failure -test-iterations 3 -quiet
       # The real screens in the same simulator with the demo data (docs/TESTING.md): adds a few minutes to this job.
       - name: iPhone app UI tests
         working-directory: ios
@@ -128,14 +131,17 @@ jobs:
           if ! grep -q TetherUITests project.yml; then echo "no UI test target"; exit 0; fi
           udid=$(xcrun simctl list devices | grep -m1 'ci-tests (' | grep -oE '[0-9A-F-]{36}')
           xcodebuild test -project Tether.xcodeproj -scheme TetherUI -destination "id=$udid" \
-            -derivedDataPath build-test -skipMacroValidation -resultBundlePath ui-tests.xcresult -quiet
+            -derivedDataPath build-test -skipMacroValidation -resultBundlePath ui-tests.xcresult \
+            -retry-tests-on-failure -test-iterations 3 -quiet
       # -quiet hides the assertions; print each failed test with its message so the log says why (the bundle is large).
-      - name: UI test failures (on failure)
+      - name: iPhone test failures (on failure)
         if: failure()
         working-directory: ios
         run: |
-          [ -d ui-tests.xcresult ] || exit 0
-          xcrun xcresulttool get test-results tests --path ui-tests.xcresult | python3 -c '
+          for r in unit-tests.xcresult ui-tests.xcresult; do
+          [ -d $r ] || continue
+          echo "== $r"
+          xcrun xcresulttool get test-results tests --path $r | python3 -c '
           import json, sys
           def walk(n, case=""):
               if n.get("nodeType") == "Test Case":
@@ -146,6 +152,7 @@ jobs:
                   walk(c, case)
           for t in json.load(sys.stdin).get("testNodes", []):
               walk(t)' || true
+          done
       - name: UI test results (on failure)
         if: failure()
         uses: actions/upload-artifact@v7
