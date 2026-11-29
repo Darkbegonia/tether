@@ -67,14 +67,20 @@ object CallAudio {
      */
     const val MIN_SDK_AUDIO = 30
     const val FULL_SDK_AUDIO = 33
-    val captureMethods: List<String> get() = when {
-        Build.VERSION.SDK_INT >= FULL_SDK_AUDIO -> listOf("intercept", "voice_downlink", "telephony_rx", "voice_call")
-        Build.VERSION.SDK_INT >= MIN_SDK_AUDIO -> listOf("voice_downlink", "voice_call", "telephony_rx")
+    val captureMethods: List<String> get() = captureMethodsFor(Build.VERSION.SDK_INT)
+    val injectMethods: List<String> get() = injectMethodsFor(Build.VERSION.SDK_INT) { interceptInjectDead }
+
+    /** [captureMethods] on Android [sdk], best first. */
+    fun captureMethodsFor(sdk: Int): List<String> = when {
+        sdk >= FULL_SDK_AUDIO -> listOf("intercept", "voice_downlink", "telephony_rx", "voice_call")
+        sdk >= MIN_SDK_AUDIO -> listOf("voice_downlink", "voice_call", "telephony_rx")
         else -> emptyList()
     }
-    val injectMethods: List<String> get() = when {
-        Build.VERSION.SDK_INT >= FULL_SDK_AUDIO -> UplinkRoutes.injectOrder(listOf("intercept", "telephony_tx", "policy_mix"), interceptInjectDead)
-        Build.VERSION.SDK_INT >= MIN_SDK_AUDIO -> listOf("telephony_tx")
+
+    /** [injectMethods] on Android [sdk], best first; [interceptDead] is asked only on 13+. */
+    fun injectMethodsFor(sdk: Int, interceptDead: () -> Boolean): List<String> = when {
+        sdk >= FULL_SDK_AUDIO -> UplinkRoutes.injectOrder(listOf("intercept", "telephony_tx", "policy_mix"), interceptDead())
+        sdk >= MIN_SDK_AUDIO -> listOf("telephony_tx")
         else -> emptyList()
     }
 
@@ -577,15 +583,13 @@ object CallAudio {
             when (mode) {
                 Silence.SAMSUNG -> {
                     VendorKeys.written(muted)
-                    am.setParameters("l_voice_rx_control_mode=$v")
-                    am.setParameters("l_voice_tx_control_mode=$m")
+                    localKeys(mode, muted, mic).forEach { am.setParameters(it) }
                     if (!muted) VendorKeys.cleared()
                     Local("samsung rx=$v tx=$m", true)
                 }
                 Silence.MEDIATEK -> {
                     VendorKeys.written(muted)
-                    am.setParameters("Set_SpeechCall_DL_Mute=$v")
-                    am.setParameters("Set_SpeechCall_UL_Mute=$m")
+                    localKeys(mode, muted, mic).forEach { am.setParameters(it) }
                     if (!muted) VendorKeys.cleared()
                     Local("mediatek dl=$v ul=$m", true)
                 }
@@ -615,14 +619,47 @@ object CallAudio {
     fun vendorMicMute(on: Boolean, errors: org.json.JSONArray): String? {
         val m = if (on) "1" else "0"
         return try {
-            when (silence) {
-                Silence.SAMSUNG -> { if (on) VendorKeys.written(true); am.setParameters("l_voice_tx_control_mode=$m"); "samsung tx=$m" }
-                Silence.MEDIATEK -> { if (on) VendorKeys.written(true); am.setParameters("Set_SpeechCall_UL_Mute=$m"); "mediatek ul=$m" }
-                else -> null
-            }
+            val key = micKey(silence, on) ?: return null
+            if (on) VendorKeys.written(true)
+            am.setParameters(key)
+            if (silence == Silence.MEDIATEK) "mediatek ul=$m" else "samsung tx=$m"
         } catch (t: Throwable) {
             errors.put("mic mute ${describe(t)}"); null
         }
+    }
+
+    /**
+     * The vendor call keys [localCallAudio] writes for [silence], in order: the earpiece ([muted]) and the microphone
+     * ([mic], only with [muted]). None on Samsung's Qualcomm phones, Qualcomm and the others: see [Silence] (on a
+     * Galaxy A73 the Samsung keys left the voice PCM busy, issue #13).
+     */
+    fun localKeys(silence: Silence, muted: Boolean, mic: Boolean): List<String> {
+        val v = if (muted) "1" else "0"
+        val m = if (muted && mic) "1" else "0"
+        return when (silence) {
+            Silence.SAMSUNG -> listOf("l_voice_rx_control_mode=$v", "l_voice_tx_control_mode=$m")
+            Silence.MEDIATEK -> listOf("Set_SpeechCall_DL_Mute=$v", "Set_SpeechCall_UL_Mute=$m")
+            Silence.SAMSUNG_QUALCOMM, Silence.QUALCOMM, Silence.OTHER -> emptyList()
+        }
+    }
+
+    /** The microphone key alone ([vendorMicMute]): only Samsung (Exynos) and MediaTek have one; null elsewhere. */
+    fun micKey(silence: Silence, on: Boolean): String? {
+        val m = if (on) "1" else "0"
+        return when (silence) {
+            Silence.SAMSUNG -> "l_voice_tx_control_mode=$m"
+            Silence.MEDIATEK -> "Set_SpeechCall_UL_Mute=$m"
+            else -> null
+        }
+    }
+
+    /**
+     * The keys a starting helper writes back when the marker says a helper set them ([restoreLocalCallAudio]): MediaTek's,
+     * else Samsung's (also on a phone where a 1.2.x helper set them).
+     */
+    fun restoreKeys(silence: Silence): List<String> = when (silence) {
+        Silence.MEDIATEK -> listOf("Set_SpeechCall_DL_Mute=0", "Set_SpeechCall_UL_Mute=0")
+        else -> listOf("l_voice_rx_control_mode=0", "l_voice_tx_control_mode=0")
     }
 
     // ---------------------------------------------------------------- audio modes (MicPath)
@@ -719,11 +756,7 @@ object CallAudio {
      */
     fun restoreLocalCallAudio() {
         if (VendorKeys.pending()) {
-            val keys = when (silence) {
-                Silence.MEDIATEK -> listOf("Set_SpeechCall_DL_Mute=0", "Set_SpeechCall_UL_Mute=0")
-                else -> listOf("l_voice_rx_control_mode=0", "l_voice_tx_control_mode=0")   // Samsung, also one a 1.2.x helper set
-            }
-            runCatching { keys.forEach { am.setParameters(it) } }
+            runCatching { restoreKeys(silence).forEach { am.setParameters(it) } }
             VendorKeys.cleared()
         }
         runCatching { if (am.isStreamMute(AudioManager.STREAM_VOICE_CALL)) { streamMuted = true; muteVoiceStream(false) } }
