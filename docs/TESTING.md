@@ -10,11 +10,13 @@ something private. Run them before every commit; CI runs the same set on every p
 tools/test-all.sh            # everything below, except the on-device checks (a few minutes)
 tools/test-all.sh --quick    # Android unit tests and the Swift package (about a minute)
 tools/test-all.sh --no-ios   # without the iPhone app build and its tests (Linux, or no Xcode)
+tools/test-all.sh --no-ui    # everything except the iPhone UI tests
 ```
 
 It runs, in order: whitespace and script syntax, the privacy scan, the Android unit tests (A54 app, helper, shared
-core, Android client) with lint and release builds, the Swift package tests, the iPhone app build and the iPhone app
-unit tests (on a throw-away simulator it creates and deletes). It needs JDK 17 and the Android SDK, and on a Mac Xcode
+core, Android client) with lint and release builds, the Swift package tests, the iPhone app build, the iPhone app
+unit tests and the iPhone UI tests (on a throw-away simulator it creates and deletes; without an iOS Simulator runtime
+the UI tests are skipped with a note). It needs JDK 17 and the Android SDK, and on a Mac Xcode
 and XcodeGen ([BUILD.md](BUILD.md)).
 
 ## What each suite protects
@@ -24,6 +26,7 @@ and XcodeGen ([BUILD.md](BUILD.md)).
 | Protocol contract | `protocol/fixtures/`, `android/core/src/test`, `ios/TetherCore/Tests/.../ContractTests.swift` | `./gradlew :core:testDebugUnitTest`, `swift test --filter Contract` | Every message body as it crosses the link, read by both implementations; old-app variants (fields missing) and newer-app variants (unknown fields) still accepted; message types identical in Kotlin, Swift and PROTOCOL.md §5 |
 | TetherCore (Swift package) | `ios/TetherCore/Tests` | `cd ios/TetherCore && swift test` | Handshake and record layer including tampering, replay, wrong keys and malformed frames; crypto and framing vectors shared with Kotlin; playout buffer invariants on seeded random traces and measured traces; audio route menu and engine restart rules; number grouping per country; `tel:` / `tether:` parsing; one-time codes and links in texts; reconnect back-off |
 | iPhone app | `ios/TetherTests` | `xcodebuild test -scheme Tether -destination 'id=<simulator>' -skipMacroValidation` | Saved data written by released apps keeps loading (`Fixtures/snapshot-v1.json`), a damaged file is kept aside, never overwritten; every incoming message updates the model correctly, and `sync.ids` never deletes local history wrongly; links never dial without a tap; the Link log stays capped and free of numbers |
+| iPhone screens (UI tests) | `ios/TetherUITests` | `xcodebuild test -scheme TetherUI -destination 'id=<simulator>' -skipMacroValidation` | The real screens in the Simulator with the demo data: every tab, opening a conversation (and Back), search, selecting and the bulk actions, the Unread filter, a bubble's menu (Copy, React, Select Text, Forward, Select, Delete), compose and send, contacts and Favourites, the + menu, Recents and its menu, the Keypad and its call button, the call screen's buttons, the busy / failed / no-audio calls, the Link tab's sections, pairing (scanner, manual code), the problem report, `tel:` and pairing links, Persian right to left (section "iPhone UI tests") |
 | A54 app | `android/app/src/test` | `./gradlew :app:testDebugUnitTest` | **Safety**: debug hooks accept only `+10000000001…9`, test clients can never touch a real call, a test transport is always dry; no Bluetooth link security (`LinkSecurityTest`); link policy and wake rules; GATT chunking; Share VPN request parsing; uplink buffer, capture timing and per-vendor silence choice |
 | Android screens (both apps) | `android/app/src/test/.../screens`, `android/client/src/test/.../screens` | `./gradlew :app:testDebugUnitTest --tests 'app.tether.screens.*'`, `./gradlew :client:testDebugUnitTest --tests 'app.tether.client.screens.*'` | Every Activity in each manifest opens, resumes and closes without a crash, with no data, in English, Persian (right to left) and Turkish. The screens driven tap by tap on the JVM ([Screen tests](#screen-tests-android)): the phone's main screen (setup steps, pairing QR, mic setting, link log, problem report, update check), dial pad (keys, one Call button per SIM, carrier and secret codes, recents), call screen with Telecom calls in every state (which call shows, local and bridged controls, call waiting, swap, SIM choice), call notification (#43) and missed calls; the client's five tabs, a tap on a conversation opening it, selecting, the thread's bubbles and link colours (#34), the call screen (busy, failed, no audio), USSD, scheduled, starred, folders, chips, pairing and tel: links |
 | Helper | `android/helper/src/test` | `./gradlew :helper:testDebugUnitTest` | The helper's mutual challenge-response login (protocol §6): wrong token, impostor helper, replay, malformed frames; the token never crosses the socket |
@@ -86,7 +89,33 @@ and the iPhone's Link log has the matching line from its side.
 Some things need a person: hearing call audio on a real call, Bluetooth headsets and car kits, notifications and their
 look. [CONTRIBUTING.md](../CONTRIBUTING.md) lists what to report.
 
+## iPhone UI tests
+
+`ios/TetherUITests` drives the iPhone app's real screens in the Simulator: it taps, types, holds and swipes like a
+person and checks what shows. Every test starts the app fresh with the Debug demo data (`ios/Tether/App/DemoData.swift`):
+made-up conversations, contacts and calls, never a real link, nothing saved. `-TetherDemoLinked` makes the screens act
+as if the Android phone were linked (nothing is sent anywhere), `-TetherDemoNoAnimations` turns animations off; the
+other `-TetherDemo…` arguments open the call screen, a busy or failed call, the no-audio notice, the problem report.
+
+```bash
+cd ios && xcodegen generate
+xcrun simctl create tether-ui "iPhone 17"     # prints the simulator's id; delete it afterwards
+xcodebuild test -project Tether.xcodeproj -scheme TetherUI -destination 'id=<id>' -derivedDataPath build-test -skipMacroValidation
+xcodebuild test … -only-testing:TetherUITests/MessagesUITests/testTappingAConversationOpensItAndBackReturns   # one test
+```
+
+In Xcode: the **TetherUI** scheme, ⌘U. The suite takes a few minutes; `tools/test-all.sh --no-ui` skips it.
+
+Writing one: subclass `TetherUITestCase` (`UITestSupport.swift`): `launch([...])` with the demo arguments the flow
+needs, then `tap`, `wait`, `waitGone`, `hold`, `scrollTo`, `dismissDialog`. Find elements by accessibility identifier
+(`conversation.<thread>`, `bubble.<id>`, `incall.end`, …), added in the view with `.accessibilityIdentifier`, which
+changes nothing a person sees; English labels are fine for system buttons. Never a fixed sleep: wait for the element
+the next step needs. If a flow needs data the demo does not have, add it to `DemoData.swift` behind a launch argument.
+
 ## Rules for new code
+
+- **A new screen or flow on the iPhone** comes with a UI test in `ios/TetherUITests` that opens it and uses its main
+  action; a changed flow updates its test in the same commit.
 
 - **A new or changed message body**: update its file in `protocol/fixtures/` and PROTOCOL.md in the same commit, and
   add an `old` variant when you add an optional field. Never remove an `old` variant while an installed app may still

@@ -30,10 +30,12 @@ struct ContactsView: View {
                                 if c.starred { Image(systemName: "star.fill").font(.caption2).foregroundStyle(.yellow) }
                             }
                         }
+                        .accessibilityIdentifier("contact.\(c.id)")
                     }
                 }
             }
             .listStyle(.plain)
+            .accessibilityIdentifier("contacts.list")
             .overlay {
                 if model.data.contacts.isEmpty { EmptyStateView("No contacts", systemImage: "person.crop.circle") }
             }
@@ -48,6 +50,7 @@ struct ContactsView: View {
                         Button { hideKeyboard(); importing = true } label: { Label("Import from iPhone", systemImage: "square.and.arrow.down") }
                     } label: { Image(systemName: "plus").accessibilityLabel(Text("Add")) }
                     .disabled(!model.linkState.isConnected)
+                    .accessibilityIdentifier("contacts.add")
                 }
             }
             .sheet(isPresented: $adding) { AddContactView().environment(\.appModel, AppModel.shared).environment(\.router, Router.shared) }
@@ -75,20 +78,23 @@ struct FavouriteRow: View {
 
     @ViewBuilder private var bodyContent: some View {
         HStack(spacing: 12) {
-            Avatar(name: contact.name, photo: contact.photo, size: 36)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(contact.name)
-                if let p = contact.phones.first {
-                    Text(LocalizedStringKey(p.type.capitalized)).font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 12) {
+                Avatar(name: contact.name, photo: contact.photo, size: 36)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(contact.name)
+                    if let p = contact.phones.first {
+                        Text(LocalizedStringKey(p.type.capitalized)).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
+                Spacer()
             }
-            Spacer()
+            .contentShape(Rectangle())
+            .onTapGesture {
+                if let p = contact.phones.first { model.dial(p.n, sub: model.preferredSim(for: p.n)) }
+            }
             NavigationLink { ContactDetailView(contact: contact) } label: { Image(systemName: "info.circle") }
                 .buttonStyle(.borderless).fixedSize()
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            if let p = contact.phones.first { model.dial(p.n, sub: model.preferredSim(for: p.n)) }
+                .accessibilityIdentifier("favourite.info.\(contact.id)")
         }
         .swipeActions {
             Button { model.setStarred(contact.id, false) } label: { Label("Remove", systemImage: "star.slash") }.tint(.orange)
@@ -153,9 +159,11 @@ struct ContactDetailView: View {
                         Text(blocked ? "Unblock this Caller" : "Block this Caller").foregroundStyle(blocked ? Color.accentColor : .red)
                     }
                     .disabled(!model.linkState.isConnected)
+                    .accessibilityIdentifier("contact.block")
                 }
             }
         }
+        .accessibilityIdentifier("contact.detail")
         .confirmationDialog(contact.name, isPresented: $confirmBlock, titleVisibility: .visible) {
             Button("Block Contact", role: .destructive) { for p in contact.phones { model.setBlocked(p.n, true) } }
         } message: {
@@ -169,9 +177,11 @@ struct ContactDetailView: View {
                 }
                 .accessibilityLabel(Text(contact.starred ? "Remove from Favourites" : "Add to Favourites"))
                 .disabled(!model.linkState.isConnected)
+                .accessibilityIdentifier("contact.star")
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 Button("Edit") { editing = true }.disabled(!model.linkState.isConnected)
+                    .accessibilityIdentifier("contact.edit")
             }
         }
         .sheet(isPresented: $editing) {

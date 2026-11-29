@@ -99,8 +99,9 @@ contributors from outside, CI starts once a maintainer has looked at the change.
    code from a pull request with secrets (`pull_request`, never `pull_request_target`), and must not move off the
    runners the release builds on without a reason.
 5. **Test it.** `tools/test-all.sh` passes; a bug fix comes with a test that fails without it; a new screen or flow
-   comes with a UI test (Android: a screen test, [docs/TESTING.md](docs/TESTING.md#screen-tests-android)); UI
-   changes show screenshots in English and Persian; say on which devices or simulators you tried it.
+   comes with a UI test (iPhone: `ios/TetherUITests`, [docs/TESTING.md](docs/TESTING.md#iphone-ui-tests); Android: a
+   screen test, [docs/TESTING.md](docs/TESTING.md#screen-tests-android)); UI changes show screenshots in English and
+   Persian; say on which devices or simulators you tried it.
 6. **No personal data or accounts** in the change: phone numbers, logs from real phones, Apple IDs, team ids,
    profiles, keystores, passwords or tokens (`tools/check-private.sh`).
 7. **Fill in the template.** A pull request with an empty description, failing CI, or a change of the project's name
@@ -137,6 +138,7 @@ traffic away from a linked iPhone; `only off` restores it. Never test with real 
 tools/test-all.sh            # everything CI runs, plus the privacy scan (~3 min on a Mac)
 tools/test-all.sh --quick    # Android unit tests and the Swift package only (about a minute)
 tools/test-all.sh --no-ios   # without Xcode (Linux)
+tools/test-all.sh --no-ui    # without the iPhone UI tests (they take a few minutes)
 ```
 
 What each suite protects: [docs/TESTING.md](docs/TESTING.md).

@@ -588,6 +588,13 @@ final class CallController: NSObject {
                                       incoming: false, sub: sub)
         model.showCallScreen = true
         model.callScreenDismissed = false
+        #if DEBUG
+        if AppModel.demoLinked {
+            pendingOutgoing = uuid
+            pendingNumber = clean
+            return
+        }
+        #endif
         let action = CXStartCallAction(call: uuid, handle: CXHandle(type: .phoneNumber, value: clean))
         action.contactIdentifier = model.name(for: clean)
         request(action) { error in
@@ -614,6 +621,12 @@ final class CallController: NSObject {
     /// Hang up from our call screen: done here at once (the Android phone is told, audio stops, the screen closes),
     /// then CallKit is told; if CallKit refuses (it may not know the call yet), its call is ended by report.
     func end(_ uuid: UUID) {
+        #if DEBUG
+        if AppModel.demoLinked {
+            performEnd(uuid)
+            return
+        }
+        #endif
         endedHere.insert(uuid)
         performEnd(uuid)
         controller.request(CXTransaction(action: CXEndCallAction(call: uuid))) { [weak self] error in

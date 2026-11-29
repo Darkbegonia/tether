@@ -66,6 +66,21 @@ targets:
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/Tether.app/Tether
         BUNDLE_LOADER: $(TEST_HOST)
         CODE_SIGNING_ALLOWED: NO
+  # Drives the real screens in the Simulator with the Debug demo data (-TetherDemo…, App/DemoData.swift): taps, menus,
+  # sheets, the call screen, Persian right to left. Run with the TetherUI scheme (docs/TESTING.md).
+  TetherUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: TetherUITests
+    dependencies:
+      - target: Tether
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.tether.uitests
+        TEST_TARGET_NAME: Tether
+        TARGETED_DEVICE_FAMILY: "1,2"
 schemes:
   Tether:
     build:
@@ -79,3 +94,13 @@ schemes:
         - TetherTests
       # The protocol / crypto / framing tests live in the TetherCore package:
       #   cd ios/TetherCore && ./test.sh   (or open Package.swift in Xcode and press ⌘U)
+  # The UI tests on their own (a minute or three): tools/test-all.sh and CI run them after the unit tests.
+  TetherUI:
+    build:
+      targets:
+        Tether: all
+        TetherUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - TetherUITests

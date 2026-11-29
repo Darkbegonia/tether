@@ -38,6 +38,7 @@ struct RecentsView: View {
                     Text(shortTime(e.date)).font(.caption).foregroundStyle(.secondary)
                 }
                 .contentShape(Rectangle())
+                .accessibilityIdentifier("recent.\(e.id)")
                 .onTapGesture { model.dial(e.num, sub: e.sub) }
                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                     // Like Phone: a swipe deletes the entry at once (from the Android phone and every device).
@@ -57,6 +58,7 @@ struct RecentsView: View {
                 }
             }
             .listStyle(.plain)
+            .accessibilityIdentifier("recents.list")
             .scrollDismissesKeyboard(.immediately)
             .refreshable { model.requestSync() }
             .onAppear { model.markRecentsSeen() }
@@ -86,12 +88,14 @@ struct RecentsView: View {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Clear") { clearing = true }
                         .disabled(model.data.recents.isEmpty || !model.linkState.isConnected)
+                        .accessibilityIdentifier("recents.clear")
                 }
                 ToolbarItem(placement: .principal) {
                     Picker("", selection: $missedOnly) {
                         Text("All").tag(false)
                         Text("Missed").tag(true)
                     }.pickerStyle(.segmented).frame(width: 180)
+                    .accessibilityIdentifier("recents.filter")
                 }
             }
         }
@@ -140,6 +144,7 @@ struct KeypadView: View {
                 .font(.system(size: 36, weight: .regular, design: .rounded))
                 .lineLimit(1).minimumScaleFactor(0.5)
                 .environment(\.layoutDirection, .leftToRight)
+                .accessibilityIdentifier("keypad.number")
                 .contextMenu {
                     Button { if let s = UIPasteboard.general.string { number = PhoneNumber.digits(s) } } label: {
                         Label("Paste", systemImage: "doc.on.clipboard")
@@ -166,6 +171,7 @@ struct KeypadView: View {
                                 .background(Color(.secondarySystemBackground), in: Circle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("key.\(k.0)")
                             // Hold 0 for "+" (the tap that ends the hold must not add a 0 as well).
                             .simultaneousGesture(LongPressGesture().onEnded { _ in if k.0 == "0" { number.append("+"); longPressedZero = true } })
                         }
@@ -180,9 +186,11 @@ struct KeypadView: View {
                         .frame(width: 78, height: 78).background(.green, in: Circle())
                 }
                 .disabled(number.isEmpty || !model.linkState.isConnected)
+                .accessibilityIdentifier("keypad.call")
                 Button { if !number.isEmpty { number.removeLast() } } label: {
                     Image(systemName: "delete.left").font(.system(size: 24)).frame(width: 78, height: 78).accessibilityLabel(Text("Delete"))
                 }
+                .accessibilityIdentifier("keypad.delete")
                 .opacity(number.isEmpty ? 0 : 1)
             }
             .environment(\.layoutDirection, .leftToRight)

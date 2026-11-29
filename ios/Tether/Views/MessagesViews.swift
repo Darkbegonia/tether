@@ -70,10 +70,12 @@ struct MessagesView: View {
                                 Text(MessageText.plain(m.body)).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                             }
                         }
+                        .accessibilityIdentifier("searchHit.\(m.id)")
                     }
                 } else {
                     ForEach(visibleConversations) { c in
                         NavigationLink(value: c.thread) { ConversationRow(conversation: c) }
+                            .accessibilityIdentifier("conversation.\(c.thread)")
                             .swipeActions(edge: .leading) {
                                 if c.unread > 0 {
                                     Button { model.markRead(threads: [c.thread]) } label: { Label("Read", systemImage: "envelope.open") }
@@ -89,6 +91,8 @@ struct MessagesView: View {
                 }
             }
             .listStyle(.plain)
+            .accessibilityIdentifier("messages.list")
+            .id(selecting)
             .environment(\.editMode, $editMode)
             .overlay {
                 if model.conversations.isEmpty && search.isEmpty {
@@ -137,6 +141,7 @@ struct MessagesView: View {
                         Button(all ? LocalizedStringKey("Deselect All") : LocalizedStringKey("Select All")) {
                             selection = all ? [] : Set(visibleConversations.map(\.thread))
                         }
+                        .accessibilityIdentifier("messages.selectAll")
                     } else {
                         Menu {
                             Button { startSelecting() } label: { Label("Select Messages", systemImage: "checkmark.circle") }
@@ -148,14 +153,17 @@ struct MessagesView: View {
                                 Label("Unread", systemImage: "message.badge").tag(true)
                             }
                         } label: { Text("Edit") }
+                        .accessibilityIdentifier("messages.edit")
                     }
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     if selecting {
                         Button { finishSelecting() } label: { Text("Done").fontWeight(.semibold) }
+                            .accessibilityIdentifier("messages.done")
                     } else {
                         Button { hideKeyboard(); composing = true } label: { Image(systemName: "square.and.pencil") }
                             .disabled(!model.linkState.isConnected)
+                            .accessibilityIdentifier("messages.compose")
                     }
                 }
                 ToolbarItemGroup(placement: .bottomBar) {
@@ -165,11 +173,14 @@ struct MessagesView: View {
                             finishSelecting()
                         }
                         .disabled(!selected.contains { $0.unread > 0 })
+                        .accessibilityIdentifier("messages.read")
                         Spacer()
                         Text("\(selected.count) Selected").font(.subheadline).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("messages.selectedCount")
                         Spacer()
                         Button("Delete", role: .destructive) { confirmDeleteSelected = true }
                             .disabled(selected.isEmpty || !model.linkState.isConnected)
+                            .accessibilityIdentifier("messages.delete")
                     }
                 }
             }
@@ -342,7 +353,7 @@ struct ThreadView: View {
                                onSelectText: { hideKeyboard(); selectingText = r.message },
                                onForward: { forward([r.message]) },
                                onSelect: { startSelecting(r.message.id) })
-                            .modifier(SelectableRow(selecting: selecting, picked: picked.contains(r.message.id), label: r.message.body) {
+                            .modifier(SelectableRow(id: r.message.id, selecting: selecting, picked: picked.contains(r.message.id), label: r.message.body) {
                                 picked.formSymmetricDifference([r.message.id])
                             })
                             .padding(.bottom, r.tail ? 8 : 2)
@@ -357,6 +368,7 @@ struct ThreadView: View {
                 }
                 .padding(.horizontal, 12).padding(.vertical, 8)
             }
+            .accessibilityIdentifier("thread.transcript")
             .bottomAnchoredCompat(proxy, last: reacted.messages.last?.id)
             .scrollDismissesKeyboard(.interactively)
             .onChangeCompat(of: reacted.messages.count) { _ in
@@ -384,23 +396,27 @@ struct ThreadView: View {
             ToolbarItem(placement: .principal) {
                 if selecting {
                     Text("\(chosen.count) Selected").font(.headline)
+                        .accessibilityIdentifier("thread.selectedCount")
                 } else {
                     VStack(spacing: 1) {
                         Avatar(name: name, photo: model.photo(for: address), size: 26)
                         Text(name).font(.caption2).lineLimit(1)
                     }
                     .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("thread.title")
                 }
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 if !selecting {
                     Button { model.dial(address, sub: sub) } label: { Image(systemName: "phone") }
                         .disabled(!model.linkState.isConnected || address.isEmpty)
+                        .accessibilityIdentifier("thread.call")
                 }
             }
             ToolbarItem(placement: .navigationBarTrailing) {
                 if selecting {
                     Button { finishSelecting() } label: { Text("Done").fontWeight(.semibold) }
+                        .accessibilityIdentifier("thread.done")
                 } else {
                     Menu {
                         let muted = model.isMuted(thread)
@@ -416,6 +432,7 @@ struct ThreadView: View {
                         Button(role: .destructive) { confirmDelete = true } label: { Label("Delete Conversation", systemImage: "trash") }
                     } label: { Image(systemName: "ellipsis.circle") }
                     .disabled(!model.linkState.isConnected || address.isEmpty)
+                    .accessibilityIdentifier("thread.menu")
                 }
             }
         }
@@ -485,6 +502,7 @@ struct ThreadView: View {
             Button(role: .destructive) { confirmDeletePicked = true } label: { Label("Delete", systemImage: "trash") }
                 // Texts on the Android phone can only be deleted while it is linked.
                 .disabled(chosen.isEmpty || (!model.linkState.isConnected && chosen.contains { $0.id > 0 }))
+                .accessibilityIdentifier("thread.selection.delete")
             Spacer()
             Button {
                 UIPasteboard.general.string = chosen.joinedText
@@ -492,9 +510,11 @@ struct ThreadView: View {
                 finishSelecting()
             } label: { Label("Copy", systemImage: "doc.on.doc") }
                 .disabled(chosen.isEmpty)
+                .accessibilityIdentifier("thread.selection.copy")
             Spacer()
             Button { forward(chosen) } label: { Label("Forward", systemImage: "arrowshape.turn.up.right") }
                 .disabled(chosen.isEmpty)
+                .accessibilityIdentifier("thread.selection.forward")
         }
         .labelStyle(.iconOnly)
         .font(.title3)
@@ -510,6 +530,7 @@ struct ThreadView: View {
                 TextField("Text Message · SMS", text: $text, axis: .vertical)
                     .lineLimit(1...6)
                     .focused($focused)
+                    .accessibilityIdentifier("thread.composer")
                     .padding(.leading, 12).padding(.vertical, 7)
                 Button {
                     model.sendSms(to: address, body: text, sub: sub)
@@ -522,6 +543,7 @@ struct ThreadView: View {
                 .disabled(!canSend)
                 .padding(.trailing, 3).padding(.bottom, 3)
                 .accessibilityLabel(Text("Send"))
+                .accessibilityIdentifier("thread.send")
             }
             .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Color(.separator), lineWidth: 1))
         }
@@ -637,6 +659,7 @@ struct Bubble: View {
                         if canReact { hideKeyboard(); withAnimation { reactionBar.toggle() } }
                     })
                     .contextMenu { menu(rich.parsed) }
+                    .accessibilityIdentifier("bubble.\(message.id)")
                     .overlay(alignment: mine ? .topLeading : .topTrailing) {
                         if !reactions.isEmpty {
                             ReactionBadge(reactions: reactions).offset(x: mine ? -10 : 10, y: -14)
@@ -743,6 +766,7 @@ struct Bubble: View {
 
 /// A transcript row while messages are being selected: a check circle at its start; a tap anywhere on it toggles.
 private struct SelectableRow: ViewModifier {
+    let id: Int64
     let selecting: Bool
     let picked: Bool
     let label: String
@@ -760,6 +784,7 @@ private struct SelectableRow: ViewModifier {
             if selecting {
                 Button(action: toggle) { Color.clear.contentShape(Rectangle()) }
                     .accessibilityLabel(Text(verbatim: label))
+                    .accessibilityIdentifier("pick.\(id)")
                     .accessibilityAddTraits(picked ? .isSelected : [])
             }
         }
@@ -880,17 +905,20 @@ struct ComposeView: View {
                     // Name or number (suggestions search both); Return moves on to the message.
                     TextField("To", text: $to).keyboardType(.namePhonePad).textContentType(.telephoneNumber)
                         .autocorrectionDisabled().focused($field, equals: .to)
+                        .accessibilityIdentifier("compose.to")
                         .submitLabel(.next).onSubmit { field = .message }
                     if !to.isEmpty {
                         ForEach(suggestions, id: \.1) { name, number in
                             Button { to = number; field = .message } label: {
                                 VStack(alignment: .leading) { Text(name); Text(model.formatted(number)).font(.caption).foregroundStyle(.secondary) }
                             }
+                            .accessibilityIdentifier("compose.suggestion.\(number)")
                         }
                     }
                 }
                 Section {
                     TextField("Message", text: $text, axis: .vertical).lineLimit(3...8).focused($field, equals: .message)
+                        .accessibilityIdentifier("compose.body")
                     SimPicker(sub: $sub)
                 }
             }

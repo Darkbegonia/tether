@@ -121,6 +121,22 @@ jobs:
           udid=$(xcrun simctl create ci-tests "$type")
           xcodebuild test -project Tether.xcodeproj -scheme Tether -destination "id=$udid" \
             -derivedDataPath build-test -skipMacroValidation -quiet
+      # The real screens in the same simulator with the demo data (docs/TESTING.md): adds a few minutes to this job.
+      - name: iPhone app UI tests
+        working-directory: ios
+        run: |
+          if ! grep -q TetherUITests project.yml; then echo "no UI test target"; exit 0; fi
+          udid=$(xcrun simctl list devices | grep -m1 'ci-tests (' | grep -oE '[0-9A-F-]{36}')
+          xcodebuild test -project Tether.xcodeproj -scheme TetherUI -destination "id=$udid" \
+            -derivedDataPath build-test -skipMacroValidation -resultBundlePath ui-tests.xcresult -quiet
+      - name: UI test results (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-tests-xcresult
+          path: ios/ui-tests.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
 
   swift-linux:
     name: Swift on Linux

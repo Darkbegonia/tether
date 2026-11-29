@@ -59,6 +59,15 @@ final class AppModel {
         return false
         #endif
     }()
+    /// Debug demo with -TetherDemoLinked (the UI tests): the screens act as if paired and linked, so what needs the
+    /// Android phone is enabled. Nothing reaches a phone: the real link has no session and drops every send.
+    static let demoLinked: Bool = {
+        #if DEBUG
+        return demoMode && ProcessInfo.processInfo.arguments.contains("-TetherDemoLinked")
+        #else
+        return false
+        #endif
+    }()
     @PerceptionIgnored let link: TetherLink
     @PerceptionIgnored private let store = SnapshotStore()
     /// Extensions (protocol §7, docs/EXTENDING.md): registered in `registerExtensions`; messages reach them only from
@@ -144,6 +153,7 @@ final class AppModel {
     func injectDemo(sms: [Sms], contacts: [Contact], recents: [CallEntry], status: StatusBody, lists: BlockLists? = nil) {
         data.sms = sms; data.contacts = contacts; data.recents = recents; data.lastStatus = status; data.lists = lists
         rebuildIndex()
+        if AppModel.demoLinked { linkState = .connected(transport: "l2cap") }
     }
     #endif
 
@@ -168,7 +178,7 @@ final class AppModel {
         extensionLine = echo.ping(s) == nil ? "Not sent" : "Waiting for the Android phone…"
     }
 
-    var isPaired: Bool { identity.peerKey != nil }
+    var isPaired: Bool { identity.peerKey != nil || AppModel.demoLinked }
     var peerName: String { identity.peerName ?? "Android" }
 
     // MARK: derived data
@@ -653,6 +663,7 @@ final class AppModel {
     // MARK: link events (main actor)
 
     func linkChanged(_ s: TetherLink.State) {
+        if AppModel.demoLinked { return }   // the demo's link stays up whatever the simulator's Bluetooth says
         let wasConnected = linkState.isConnected
         linkState = s
         AppEvents.shared.add("link state: \(s.reportName)")

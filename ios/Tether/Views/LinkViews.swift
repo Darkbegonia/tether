@@ -8,6 +8,9 @@ struct LinkView: View {
     @State private var scanning = false
     @State private var confirmUnpair = false
     @State private var reporting = false
+    #if DEBUG
+    @State private var demoActionRan = false
+    #endif
 
     var body: some View { WithPerceptionTracking { bodyContent } }
 
@@ -33,6 +36,7 @@ struct LinkView: View {
                             }
                         }
                         .padding(.vertical, 6)
+                        .accessibilityIdentifier("link.peer")
                     }
 
                     Section {
@@ -78,6 +82,7 @@ struct LinkView: View {
                                 }
                             }
                             .disabled(model.netPending != nil || !model.linkState.isConnected)
+                            .accessibilityIdentifier("link.dataSim")
                         }
                         // Only what this Android phone can do (older Android builds of Tether do not say: shown).
                         if model.net?.can?.hotspot != false {
@@ -100,6 +105,7 @@ struct LinkView: View {
                                     } icon: { Image(systemName: "cellularbars") }
                                 }
                                 .disabled(model.netPending != nil || !model.linkState.isConnected)
+                                .accessibilityIdentifier("link.network.\(sim.slot)")
                             }
                         }
                         if let e = model.net?.err {
@@ -116,6 +122,7 @@ struct LinkView: View {
                     }
                     Section {
                         LabeledContent("Audio helper", value: s.helper.state == "running" ? String(localized: "Running") : String(localized: "Stopped"))
+                            .accessibilityIdentifier("link.audioHelper")
                         if s.helper.audioUnavailable {
                             Text("Call audio is not available on this Android phone: it needs Android 11 or later. Calls are still answered, placed and ended here, but you hear and speak on the Android phone.")
                                 .font(.footnote).foregroundStyle(.orange)
@@ -147,6 +154,7 @@ struct LinkView: View {
                                 Text("On").tag("open")
                             }
                             .disabled(!model.linkState.isConnected)
+                            .accessibilityIdentifier("link.phoneMic")
                             if let p = s.helper.micPath {
                                 LabeledContent("In this call", value: CallAudioRows.micPathText(p))
                             }
@@ -206,6 +214,7 @@ struct LinkView: View {
                             Label("Blocked Contacts", systemImage: "hand.raised")
                         }
                     }
+                    .accessibilityIdentifier("link.blocked")
                 } footer: {
                     Text("Kept on the Android phone and shared by all your devices.")
                 }
@@ -216,19 +225,26 @@ struct LinkView: View {
                     }
                     Button("Sync everything again") { model.requestSync(full: true) }.disabled(!model.linkState.isConnected)
                     NavigationLink("Link log") { LinkLogView() }
+                        .accessibilityIdentifier("link.log")
                     NavigationLink("Send a problem report") { ProblemReportView() }
+                        .accessibilityIdentifier("link.report")
                     if model.isPaired {
                         Button("Pair again") { scanning = true }
+                            .accessibilityIdentifier("link.pairAgain")
                         Button("Unpair", role: .destructive) { confirmUnpair = true }
+                            .accessibilityIdentifier("link.unpair")
                     }
                 }
                 #if DEBUG
                 DeveloperSection()
                 #endif
             }
+            .accessibilityIdentifier("link.list")
             #if DEBUG
             // -TetherDemoVPN: start scrolled to the VPN section (screenshots).
             .onAppear {
+                guard !demoActionRan else { return }
+                demoActionRan = true
                 if ProcessInfo.processInfo.arguments.contains("-TetherDemoPair") || ProcessInfo.processInfo.arguments.contains("-TetherDemoPairManual") {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { scanning = true }
                 }
@@ -326,6 +342,7 @@ private struct SetupGuideSection: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(accent)
+                .accessibilityIdentifier("link.scan")
 
                 if linkState == .unauthorized, let settingsURL = URL(string: UIApplication.openSettingsURLString) {
                     Link("Open Settings", destination: settingsURL)
@@ -486,6 +503,7 @@ struct LinkLogView: View {
     var body: some View {
         ScrollView {
             Text(text.isEmpty ? String(localized: "No events yet.") : text)
+                .accessibilityIdentifier("linklog.text")
                 .font(.caption.monospaced()).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading).padding()
                 .environment(\.layoutDirection, .leftToRight)
@@ -512,6 +530,7 @@ struct ProblemReportView: View {
             if let report {
                 ScrollView {
                     Text(report)
+                        .accessibilityIdentifier("report.text")
                         .font(.caption2.monospaced()).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading).padding()
                         .environment(\.layoutDirection, .leftToRight)
@@ -529,6 +548,7 @@ struct ProblemReportView: View {
                         UIPasteboard.general.string = report
                         model.flash(String(localized: "Copied"))
                     } label: { Label("Copy", systemImage: "doc.on.doc") }
+                    .accessibilityIdentifier("report.copy")
                     if let file {
                         ShareLink(item: file, preview: SharePreview(file.lastPathComponent)) { Label("Share", systemImage: "square.and.arrow.up") }
                     }
@@ -817,6 +837,7 @@ struct PairingView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("pairing.manual")
                 }
                 .padding(20)
                 .frame(maxWidth: 560)
@@ -826,7 +847,7 @@ struct PairingView: View {
             .navigationTitle("Scan Pairing Code")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { done(nil) } }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { done(nil) }.accessibilityIdentifier("pairing.cancel") }
             }
         }
         .tint(accent)
@@ -933,6 +954,7 @@ struct ManualPairingView: View {
                 Section {
                     TextField("tether1:…", text: $typed, axis: .vertical)
                         .accessibilityLabel(Text("Pairing code"))
+                        .accessibilityIdentifier("pairing.code")
                         .environment(\.layoutDirection, .leftToRight)
                         .lineLimit(1...4)
                         .keyboardType(.asciiCapable)
@@ -956,6 +978,7 @@ struct ManualPairingView: View {
                 } footer: {
                     if let error {
                         Label(error, systemImage: "exclamationmark.circle").foregroundStyle(.orange)
+                            .accessibilityIdentifier("pairing.manual.error")
                     } else {
                         Text("Paste a pairing link or type the code from Tether on your Android phone.")
                     }
@@ -964,8 +987,10 @@ struct ManualPairingView: View {
             .navigationTitle("Enter Code Manually")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { done(nil) } }
-                ToolbarItem(placement: .confirmationAction) { Button("Pair", action: use).disabled(trimmedCode.isEmpty) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { done(nil) }.accessibilityIdentifier("pairing.manual.cancel") }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Pair", action: use).disabled(trimmedCode.isEmpty).accessibilityIdentifier("pairing.manual.pair")
+                }
             }
             .onAppear { focused = true }
             .onChangeCompat(of: typed) { _ in error = nil }

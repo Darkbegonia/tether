@@ -26,6 +26,10 @@
 
 ### Tests
 
+- iPhone UI tests (`ios/TetherUITests`, the TetherUI scheme): the real screens driven in the Simulator with the demo
+  data, every tab and the flows people use (opening a conversation, search, selection, a bubble's menu, compose,
+  contacts, Recents, the Keypad and the call screen, the Link tab, pairing, the problem report, call links, Persian).
+  Run by `tools/test-all.sh` and CI.
 - Android phone Hub end-to-end tests (`HubCallsTest`, `HubTextsTest`, `HubContactsTest`, `HubSyncTest`, `HubToolsTest`),
   data-layer repository tests (`SmsRepoTest`, `ContactsRepoTest`, `DeviceRepoTest`, `ListsRepoTest`), expanded
   helper, Android client and iPhone app / `TetherCore` unit tests, a feature-to-test map (`protocol/features.json`,
@@ -36,6 +40,9 @@
   pad, call screen, call and missed-call notifications and every tab and sub-screen of the Android client are driven
   tap by tap, including a tap on a conversation opening it, link colours in sent texts (#34) and a refused call
   notification (#43).
+- `tools/device-test.sh --ui` checks the Android phone's own screens on the test line in one command: answer from
+  the notification, the call screen's buttons, Mute, keypad tones, call waiting (Hold and answer, Swap), both calls
+  ended, the dial pad. Buttons are found in every app language; skipped when the phone is locked.
 
 ### iPhone
 
@@ -43,18 +50,16 @@
   longer keep extensions limited to in-call message sizes.
 - Messages: tapping a conversation opens it again. Since 1.3.1 the list kept its selection mode switched on, so a tap
   selected the conversation instead of opening it.
+- Call links (`tel:`, `tether://dial`): the confirmation question shows again (a pairing confirmation alert on the same
+  view had hidden it).
+- Favourites: tapping ⓘ now opens the contact details instead of dialing.
+- Keypad: tapping Call now reliably opens the call screen (its presentation state is tracked directly).
 
 ### Languages
 
 - Turkish (Türkçe) in the Android app, the Android client and the iPhone app, best effort: a string not yet
   translated shows in English. App names stay untranslated. Section titles in capitals follow the screen's language,
   so Turkish gets "İ" (#39).
-
-### Tests
-
-- `tools/device-test.sh --ui` checks the Android phone's own screens on the test line in one command: answer from
-  the notification, the call screen's buttons, Mute, keypad tones, call waiting (Hold and answer, Swap), both calls
-  ended, the dial pad. Buttons are found in every app language; skipped when the phone is locked.
 
 ## 1.3.1 — 2026-11-29
 
