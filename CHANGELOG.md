@@ -8,6 +8,26 @@
   call's removal registered it again under a new id. The phone then kept its call notification or the "No call audio"
   notice, counted a call in the status, and kept trying to start the audio helper. Ended calls are no longer re-added,
   late events for them are ignored, and any call Android itself no longer lists is ended.
+- The phone's own call screen, for calls on the phone itself (answered or dialed there, or with no client linked):
+  **Mute**, **Keypad** (tones), **Hold** / **Resume**, the call's duration, and the audio route (**Speaker**, or with
+  Bluetooth one button for phone, speaker and Bluetooth); the screen goes dark at the ear on the earpiece. A call
+  bridged to a client keeps Speaker and End and now says which device it is on.
+- Several calls: the screen and the call notification show the ringing call, else the active one (before, the first
+  call Android listed: possibly the held one or one that had just ended); call waiting offers **Hold and answer**,
+  **End and answer** and **Decline**; with a call on hold, **Swap**. A declined waiting call no longer leaves its
+  Answer / Decline notification behind.
+- A call dialed on the phone itself opens the call screen at once; Telecom's "show the call screen" opens it too; a
+  call that waits for a SIM ("ask every time" in another dialer) shows the SIMs to choose from. Decline and End in the
+  call notification no longer open the screen.
+- Carrier codes dialed in another dialer (`*123#`, Telecom ends them with `DIALED_MMI`) no longer open Tether's call
+  screen or notification over the phone's own answer.
+- Dial pad and recent calls (**Keypad and recent calls** at the top, `tel:` links, other apps' dial buttons, "show the
+  call log"): one Call button per SIM, voicemail on a long press of 1, carrier codes sent with their answer shown,
+  dialer secret codes (`*#*#…#*#*`). Before, it was a bare number field.
+- Missed calls: Tether, as the default phone app, now posts the missed-call notification itself (new **Missed calls**
+  channel) with **Call back**; opening the recent calls marks them seen.
+- Android 14+: the Setup card asks for full-screen notifications when Android has not allowed them (without them an
+  incoming call on the locked phone shows only a notification).
 
 ### iPhone app: Messages and Contacts (thanks @ppouria)
 

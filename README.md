@@ -90,6 +90,9 @@ other clients and tools on the same link.
   Bluetooth tethering, airplane mode, network mode, and "Share VPN" (use the Android phone's VPN from the iPhone).
 - **Phone tools**: carrier codes such as a balance check (USSD) on either SIM, "Find phone" (the Android phone rings
   loudly) and its ringer mode.
+- **The Android phone on its own** (iPhone away): Tether is a complete phone app there too: a call screen with mute,
+  keypad, hold, swap, call waiting, speaker / Bluetooth and the screen dark at the ear, a dial pad with a Call button
+  per SIM and recent calls, and missed-call notifications ([USAGE](docs/USAGE.md#the-android-phone-on-its-own)).
 - English and Persian (right to left), in a dark design.
 
 ### On a second Android phone

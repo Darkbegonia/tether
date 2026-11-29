@@ -137,3 +137,29 @@ then). Calls still ring on the Android phone meanwhile. See [TROUBLESHOOTING.md]
 
 The Android phone stays a normal phone: you can call and text on it as usual and the iPhone follows. A call
 answered on one is ended on the other's screen.
+
+## The Android phone on its own
+
+Tether is the Android phone's default phone app, so with the iPhone away (or not linked) the Android phone does what
+a phone app does:
+
+- **Call screen**: Mute, **Keypad** (tones for menus), **Hold** / **Resume**, the call's duration, and the audio
+  route: **Speaker** on and off, or with a Bluetooth headset or car connected one button that moves the call between
+  the phone, the speaker and Bluetooth. Held to your ear on the earpiece, the screen goes dark.
+- **Call waiting**: a second call shows the first beside it, with **Hold and answer** (where the first call can be
+  held) or **End and answer**, and **Decline**. With one call on hold, **Swap** switches between the two.
+- **Locked phone**: an incoming call opens the call screen over the lock screen; Answer in the call notification
+  does too, Decline and End there act without opening anything. On Android 14 and later, the app's Setup card asks
+  for full-screen notifications when Android has not allowed them.
+- **Dial pad and recent calls**: **Keypad and recent calls** at the top of the app, or any `tel:` link or other app's
+  "dial" button, opens Tether's dial pad, with one **Call** button per SIM on a dual-SIM phone. Tap a recent call to
+  put its number in the field; a long press on 1 calls voicemail, on 0 types +. A number Telecom asks a SIM for (a
+  call dialed in another app with "ask every time") shows the SIMs on the call screen.
+- **Carrier codes** (`*123#`) typed in Tether's dial pad are sent to the carrier and its answer is shown there. Codes
+  typed in the phone maker's own dialer are left to the phone's own telephony, which shows their answer itself;
+  Tether's call screen no longer opens over it.
+- **Missed calls** get a notification with **Call back**; opening the recent calls marks them seen.
+
+A call answered or dialed on the Android phone stays there when the iPhone links during the call; *Move here* on the
+iPhone moves it (see [Calls](#calls)). A call whose audio is on the iPhone keeps the plain screen (Speaker, End), with
+the device it is on.

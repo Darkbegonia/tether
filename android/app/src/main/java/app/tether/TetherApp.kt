@@ -37,6 +37,7 @@ class TetherApp : Application() {
         nm.createNotificationChannel(NotificationChannel(CH_CALLS, getString(R.string.channel_calls), NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_SETUP, getString(R.string.channel_setup), NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_FIND, getString(R.string.channel_find), NotificationManager.IMPORTANCE_HIGH))
+        nm.createNotificationChannel(NotificationChannel(CH_MISSED, getString(R.string.channel_missed), NotificationManager.IMPORTANCE_DEFAULT))
         ensureLinkService()
     }
 
@@ -71,5 +72,7 @@ class TetherApp : Application() {
         const val CH_CALLS = "calls"
         const val CH_SETUP = "setup"
         const val CH_FIND = "find"
+        /** Missed calls on the phone itself (Telecom leaves them to the default phone app: MissedCalls). */
+        const val CH_MISSED = "missed"
     }
 }

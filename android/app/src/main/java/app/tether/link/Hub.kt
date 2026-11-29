@@ -86,6 +86,10 @@ class Hub(private val app: TetherApp) : ConnectionListener {
     /** Whether the phone shows its own call screen for the call now (the "show it while bridged" setting, AudioOwner). */
     fun showsCallScreen(): Boolean =
         AudioOwner.showsPhoneScreen(app.prefs.getBoolean(PREF_CALL_SCREEN, true), audio.owner, helper.audioBlocked())
+    /** Whether the calls' audio is on the phone itself (AudioOwner.onPhone): its call screen then has every control. */
+    fun callOnPhone(): Boolean = AudioOwner.onPhone(audio.owner, audio.running, helper.audioBlocked())
+    /** The client that has (or is to have) the calls' audio, for the phone's call screen ("on iPhone"). */
+    fun callClientName(): String? = audio.announcedOwner()?.name
     private val radioPushPending = java.util.concurrent.atomic.AtomicBoolean(false)
     private val endedSent = ConcurrentHashMap<String, Long>()
     private val unreadPushPending = java.util.concurrent.atomic.AtomicBoolean(false)

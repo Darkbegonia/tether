@@ -155,8 +155,11 @@ class MainActivity : Activity() {
         root.removeAllViews()
         root.addView(TextView(this).apply {
             text = getString(R.string.app_name); textSize = 28f; setTypeface(typeface, Typeface.BOLD); setTextColor(color(R.color.text))
-            setPadding(dp(4), 0, 0, dp(16))
+            setPadding(dp(4), 0, 0, dp(8))
         })
+        // The phone's own dial pad and recent calls, for when no client is near.
+        root.addView(button(getString(R.string.main_phone)) { startActivity(Intent(this, DialerActivity::class.java)) }
+            .apply { (layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(14) })
 
         // Link
         val link = card(getString(R.string.section_link))
@@ -225,6 +228,12 @@ class MainActivity : Activity() {
             help = getString(R.string.help_battery)) {
             startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         })
+        // Android 14+: without this an incoming call cannot open the call screen while the phone is locked (only a
+        // notification), whether a client is near or not.
+        if (android.os.Build.VERSION.SDK_INT >= 34 && !getSystemService(android.app.NotificationManager::class.java).canUseFullScreenIntent())
+            setup.addView(step(getString(R.string.step_full_screen), false, getString(R.string.action_set), help = getString(R.string.help_full_screen)) {
+                runCatching { startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + packageName))) }
+            })
         val adbDone = Adb.hasSecureSettings(this) && app.prefs.getBoolean("adb_paired", false)
         // Wireless debugging exists from Android 11; before that only TCP adb (below) can start the helper.
         if (android.os.Build.VERSION.SDK_INT >= 30) setup.addView(step(getString(R.string.step_n, 4, getString(R.string.step_adb)), adbDone, getString(R.string.action_pair),

@@ -168,4 +168,43 @@
     <string name="update_err_not_this_app">The downloaded file is not a newer version of this app and was deleted.</string>
     <string name="update_err_other_key">This copy of the app is signed with a different key than the release (built by hand, or a test build), so it cannot be updated in place. Install the release from GitHub by hand.</string>
     <string name="update_err_install">Android did not install the update. Try again, or install it from GitHub Releases.</string>
+
+    <!-- The phone's own call screen, dial pad and missed calls (used without a client too). -->
+    <string name="call_second">%1$s · %2$s</string>
+    <string name="call_on_client">on %1$s</string>
+    <string name="call_choose_sim">Choose the SIM for this call</string>
+    <string name="call_hold_answer">Hold and answer</string>
+    <string name="call_end_answer">End and answer</string>
+    <string name="call_mute">Mute</string>
+    <string name="call_keypad">Keypad</string>
+    <string name="call_keypad_hide">Hide</string>
+    <string name="call_hold">Hold</string>
+    <string name="call_resume">Resume</string>
+    <string name="call_swap">Swap</string>
+    <string name="call_route_phone">Phone</string>
+    <string name="call_route_headset">Headset</string>
+    <string name="call_route_bluetooth">Bluetooth</string>
+    <string name="channel_missed">Missed calls</string>
+    <string name="missed_one">Missed call</string>
+    <plurals name="missed_many">
+        <item quantity="one">%d missed call</item>
+        <item quantity="other">%d missed calls</item>
+    </plurals>
+    <string name="missed_many_text">Tap to see your recent calls</string>
+    <string name="missed_call_back">Call back</string>
+    <string name="main_phone">Keypad and recent calls</string>
+    <string name="dialer_recents">Recent calls</string>
+    <string name="dialer_recents_empty">No calls yet</string>
+    <string name="dial_on_sim">Call · %1$s</string>
+    <string name="dial_delete">Delete</string>
+    <string name="dial_failed">Could not call: %1$s</string>
+    <string name="ussd_waiting">Waiting for the carrier\'s answer…</string>
+    <string name="ussd_failed">The code got no answer.</string>
+    <string name="call_type_missed">Missed</string>
+    <string name="call_type_in">Incoming</string>
+    <string name="call_type_out">Outgoing</string>
+    <string name="call_type_rejected">Declined</string>
+    <string name="call_type_blocked">Blocked</string>
+    <string name="step_full_screen">Call screen on the lock screen</string>
+    <string name="help_full_screen">Tap Set and allow full-screen notifications for Tether, so an incoming call opens its call screen while this phone is locked (otherwise it shows only a notification).</string>
 </resources>

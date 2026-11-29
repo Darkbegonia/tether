@@ -168,4 +168,43 @@
     <string name="update_err_not_this_app">فایل دانلودشده نسخهٔ جدیدتری از این برنامه نیست و پاک شد.</string>
     <string name="update_err_other_key">این نسخه از برنامه با کلیدی غیر از کلید انتشار امضا شده است (دستی ساخته شده یا نسخهٔ آزمایشی است)، پس نمی‌شود آن را از داخل برنامه به‌روز کرد. نسخهٔ منتشرشده را دستی از GitHub نصب کنید.</string>
     <string name="update_err_install">اندروید به‌روزرسانی را نصب نکرد. دوباره امتحان کنید یا آن را از GitHub Releases نصب کنید.</string>
+
+    <!-- The phone's own call screen, dial pad and missed calls (used without a client too). -->
+    <string name="call_second">%1$s · %2$s</string>
+    <string name="call_on_client">روی %1$s</string>
+    <string name="call_choose_sim">سیم‌کارت این تماس را انتخاب کنید</string>
+    <string name="call_hold_answer">نگه‌داشتن و پاسخ</string>
+    <string name="call_end_answer">قطع و پاسخ</string>
+    <string name="call_mute">بی‌صدا</string>
+    <string name="call_keypad">صفحه‌کلید</string>
+    <string name="call_keypad_hide">بستن</string>
+    <string name="call_hold">نگه‌داشتن</string>
+    <string name="call_resume">ادامه</string>
+    <string name="call_swap">جابه‌جایی</string>
+    <string name="call_route_phone">گوشی</string>
+    <string name="call_route_headset">هدست</string>
+    <string name="call_route_bluetooth">بلوتوث</string>
+    <string name="channel_missed">تماس‌های بی‌پاسخ</string>
+    <string name="missed_one">تماس بی‌پاسخ</string>
+    <plurals name="missed_many">
+        <item quantity="one">%d تماس بی‌پاسخ</item>
+        <item quantity="other">%d تماس بی‌پاسخ</item>
+    </plurals>
+    <string name="missed_many_text">برای دیدن تماس‌های اخیر بزنید</string>
+    <string name="missed_call_back">تماس دوباره</string>
+    <string name="main_phone">صفحه‌کلید و تماس‌های اخیر</string>
+    <string name="dialer_recents">تماس‌های اخیر</string>
+    <string name="dialer_recents_empty">هنوز تماسی نیست</string>
+    <string name="dial_on_sim">تماس · %1$s</string>
+    <string name="dial_delete">پاک کردن</string>
+    <string name="dial_failed">تماس گرفته نشد: %1$s</string>
+    <string name="ussd_waiting">در انتظار پاسخ اپراتور…</string>
+    <string name="ussd_failed">کد پاسخی نگرفت.</string>
+    <string name="call_type_missed">بی‌پاسخ</string>
+    <string name="call_type_in">ورودی</string>
+    <string name="call_type_out">خروجی</string>
+    <string name="call_type_rejected">ردشده</string>
+    <string name="call_type_blocked">مسدود</string>
+    <string name="step_full_screen">صفحهٔ تماس روی صفحهٔ قفل</string>
+    <string name="help_full_screen">«تنظیم» را بزنید و اجازهٔ اعلان تمام‌صفحه را به تتر بدهید تا تماس ورودی وقتی این گوشی قفل است صفحهٔ تماس را باز کند (وگرنه فقط یک اعلان نشان داده می‌شود).</string>
 </resources>
