@@ -107,6 +107,6 @@ final class ContactsUITests: TetherUITestCase {
         launch(linked: false)
         openTab("Contacts")
         wait(element("contacts.list"))
-        XCTAssertFalse(element("contacts.add").isEnabled, "+ is on without the Android phone")
+        assertOff("contacts.add", "+ is on without the Android phone", opens: button("Import from iPhone"))
     }
 }

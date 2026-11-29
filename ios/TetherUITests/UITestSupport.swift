@@ -49,6 +49,16 @@ class TetherUITestCase: XCTestCase {
         return e
     }
 
+    /// A toolbar / navigation-bar button that must be off. Looked up as a button: on iOS 26 its identifier also matches
+    /// the bar item's wrapper, which says enabled while the button is disabled. Then a tap must not bring up `opens`
+    /// (the sheet, menu or dialog the button opens when on), which is what a person would notice.
+    func assertOff(_ id: String, _ message: String, opens: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let b = wait(button(id), "\(id) is not on screen", file: file, line: line)
+        XCTAssertFalse(b.isEnabled, message, file: file, line: line)
+        b.tap()
+        XCTAssertFalse(opens.waitForExistence(timeout: 1.5), "\(message) (a tap opened it)", file: file, line: line)
+    }
+
     /// Waits until the element is gone (a closed sheet, a left screen).
     func waitGone(_ e: XCUIElement, _ what: String? = nil, file: StaticString = #filePath, line: UInt = #line) {
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: e)

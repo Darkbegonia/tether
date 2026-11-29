@@ -86,7 +86,8 @@ final class MessagesUITests: TetherUITestCase {
         XCTAssertTrue(button("Deselect All").exists)
         tap(button("Deselect All"))
         XCTAssertEqual(element("messages.selectedCount").label, "0 Selected")
-        XCTAssertFalse(element("messages.delete").isEnabled, "Delete is on with nothing selected")
+        assertOff("messages.delete", "Delete is on with nothing selected",
+                  opens: app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Delete ' AND label CONTAINS 'Conversation'")).firstMatch)
     }
 
     func testUnreadFilterShowsOnlyUnreadConversations() {
@@ -252,7 +253,7 @@ final class MessagesUITests: TetherUITestCase {
         launch(linked: false)
         openTab("Messages")
         wait(conversation(1))
-        XCTAssertFalse(element("messages.compose").isEnabled, "compose is on without the Android phone")
+        assertOff("messages.compose", "compose is on without the Android phone", opens: app.navigationBars["New message"])
         tap(conversation(1))
         wait(bubble(1), "an unlinked app does not open conversations")
     }

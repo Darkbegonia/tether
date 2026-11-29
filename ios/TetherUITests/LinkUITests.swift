@@ -138,7 +138,7 @@ final class LinkUITests: TetherUITestCase {
         wait(text("Camera not available"))
         tap(element("pairing.manual"))
         wait(app.navigationBars["Enter Code Manually"])
-        XCTAssertFalse(element("pairing.manual.pair").isEnabled, "Pair is on without a code")
+        assertOff("pairing.manual.pair", "Pair is on without a code", opens: element("pairing.manual.error"))
         let field = element("pairing.code")
         tap(field)
         field.typeText("not a code")
