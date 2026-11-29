@@ -56,6 +56,9 @@
   during a bridged call. In a call Android caps every other sound by that volume, so the iPhone's voice went into the
   call at zero with every inject method (a Honor 200 heard `policy_mix` in its self-test and nothing in bridged calls).
   The phone's earpiece is held at its lowest call volume instead, as on Samsung's Qualcomm phones (#37).
+- Android phone and Android client, link log: a link that ends with "framing: zero-length record" now says what
+  surrounded it (the record before it, how many of the waiting bytes are zero), to tell a zero-filled Bluetooth packet
+  from a stream that lost bytes (#50).
 
 ## 1.3.0 — 2026-11-28
 
