@@ -815,6 +815,10 @@ final class AppModel {
                 updateCall(c)
             case MsgType.callList:
                 let l = try Control.body(CallList.self, from: payload)
+                // The whole list (after every handshake): a call missing from it ended while the link was down.
+                let live = Set(l.calls.filter { !$0.isEnded }.map(\.cid))
+                activeCalls = activeCalls.filter { live.contains($0.key) }
+                extensionPort.inCall = !activeCalls.isEmpty
                 for c in l.calls { updateCall(c) }
                 calls.reconcile(with: l.calls)
                 remoteCalls = calls.remote.values.sorted { $0.cid < $1.cid }
