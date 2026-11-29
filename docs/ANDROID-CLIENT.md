@@ -52,6 +52,11 @@ and call history. The SIM phone stays in a bag; you use the other phone.
   Favourites (search, add, edit, star, block); **Messages** (a list with unread counts and dividers, and selecting several to mark read, mute, block or delete; conversations under a heading per day, pinned while
   scrolling, each line in its own direction, texts selected to copy, star or delete together (or part of one copied), a Starred messages screen (`ui/StarredActivity.kt`, `model/Starred.kt`), the time beside each text, an "Unread messages" line where it opens; `model/ThreadLayout.kt`; send from either SIM, outbox while out of
   reach, "Not delivered" for a text whose answer was lost, read state both ways, delete, mute, block).
+  "Sent" / "Delivered" under texts sent from the client. Chips above the list: automatic categories (Personal, Codes,
+  Banking, Other; `model/ChatSort.kt`) and folders of one's own (`ui/FolderActivity.kt`, `ui/ChipsActivity.kt`), kept on
+  this phone only. **Scheduled texts**: hold Send (`ui/ScheduleUi.kt`, `ui/ScheduledActivity.kt`, `model/Schedule.kt`);
+  the SIM phone keeps them and sends them at their time (`sms.schedule` / `sms.unschedule` / `sms.scheduled`, only to
+  SIM phones with `status.tools.schedule`); one that missed its time while the SIM phone was off shows "Not sent".
 - **USSD codes** (Keypad › USSD codes, or a code such as *123# sent with a call button): choose the SIM, run the code on
   the SIM phone (`ussd.send` / `ussd.result`), answer a menu (open on the SIM phone: `ussd.reply` / `ussd.cancel`;
   else a new code that carries the choice, *123# then 2 sends *123*2#), and send recent codes again
