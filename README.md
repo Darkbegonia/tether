@@ -83,7 +83,7 @@ other clients and tools on the same link.
   select part of a text, forward messages, or select several to delete or copy; reaction texts show as reactions and
   you can send them (as SMS, with a confirmation).
   Long texts are confirmed sent only after every SMS part reports success.
-- **Contacts**: browse, search, edit, add, favourites; **Recents**: search, delete, clear, missed-call badge.
+- **Contacts**: browse, search, edit, add, import from the iPhone, favourites; **Recents**: search, delete, clear, missed-call badge.
 - **Notifications** for texts and missed calls, with quick reply.
 - **Link tab**: battery and signal of each SIM, and remote switches for mobile data, the data SIM, Wi-Fi hotspot,
   Bluetooth tethering, airplane mode, network mode, and "Share VPN" (use the Android phone's VPN from the iPhone).
