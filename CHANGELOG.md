@@ -52,6 +52,10 @@
 - Call audio on a phone where no inject method opens (a Galaxy A14 4G: no Telephony Tx output, no call-audio
   interception API): the phone's own microphone was still muted with Samsung's key in the default setting, so the far
   end heard nothing at all. It now stays on in such calls, so the far end hears the phone's own microphone (#34).
+- Call audio on Qualcomm phones other than Samsung's, and on unknown chips: the voice-call stream is no longer muted
+  during a bridged call. In a call Android caps every other sound by that volume, so the iPhone's voice went into the
+  call at zero with every inject method (a Honor 200 heard `policy_mix` in its self-test and nothing in bridged calls).
+  The phone's earpiece is held at its lowest call volume instead, as on Samsung's Qualcomm phones (#37).
 
 ## 1.3.0 — 2026-11-28
 

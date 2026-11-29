@@ -495,12 +495,20 @@ object CallAudio {
      *   user's level, issue #13), and a muted stream reads index 0, so the Android phone app's check that holds the call
      *   volume at its lowest step during a bridged call never saw the volume go back up when the call got its audio
      *   mode. The earpiece is quieted by that volume hold alone; the microphone stays on unless the user chose Muted.
-     * - Qualcomm: voice-call stream muted (HAL voice volume 0 sets the "Voice Rx Device Mute" mixer control). Its HAL
-     *   has no microphone key; Android's mic mute (Telecom) mutes the whole Tx path unless the injection is the in-call
-     *   music use case (hardware/qcom/audio voice.c, voice_set_mic_mute), which the interception track is not.
+     * - Qualcomm: the voice-call stream is NOT muted (issue #37): in a call Android's audio policy caps every other
+     *   stream by the voice-call volume (AudioPolicyManager::computeVolume, "in-call: always cap volume by voice
+     *   volume"), and a muted stream sets that volume to 0 on every device, Telephony Tx included, so each injection
+     *   went out at zero: the interception track is the voice-call stream itself, `policy_mix` (signalling, the DTMF
+     *   group) and `telephony_tx` (media) are capped by it. A Honor 200 (SM7550, MagicOS 10) heard `policy_mix` in its
+     *   self-test outside a bridged call, and the far end heard nothing of the iPhone in bridged calls with the stream
+     *   muted. The earpiece is quieted by the app's lowest-step volume hold instead, which sets the earpiece's own
+     *   volume only. Its HAL has no microphone key; Android's mic mute (Telecom) mutes the whole Tx path unless the
+     *   injection is the in-call music use case (hardware/qcom/audio voice.c, voice_set_mic_mute), which the
+     *   interception track is not.
      * - MediaTek: Set_SpeechCall_DL_Mute / Set_SpeechCall_UL_Mute (the UL key mutes the microphone source only). The
      *   Android mic mute must NOT be used: there it mutes the whole uplink, injected audio included.
-     * - Others (Google Tensor, unknown): voice-call stream muted; for the mic only Android's mic mute.
+     * - Others (Google Tensor, unknown): as Qualcomm, the volume hold and no stream mute (the same audio policy); for the
+     *   mic only Android's mic mute.
      * [vendorMicKeys]: the vendor has its own microphone key, which mutes the microphone at its source (used
      * automatically, never Android's mic mute); [voiceStream]: the earpiece is silenced by muting the voice-call stream
      * (the HAL's Rx device mute); [blindSafe]: the mic key is known to keep the injected uplink, so it stays on where the
@@ -509,8 +517,8 @@ object CallAudio {
      * trinket, 2026-11-25) VOICE_UPLINK still heard the iPhone with the mute on while the far end heard nothing.
      */
     enum class Silence(val vendorMicKeys: Boolean, val voiceStream: Boolean, val blindSafe: Boolean, val telecomMuteKillsUplink: Boolean) {
-        SAMSUNG(true, false, true, false), SAMSUNG_QUALCOMM(false, false, false, true), QUALCOMM(false, true, false, true),
-        MEDIATEK(true, false, false, true), OTHER(false, true, false, false)
+        SAMSUNG(true, false, true, false), SAMSUNG_QUALCOMM(false, false, false, true), QUALCOMM(false, false, false, true),
+        MEDIATEK(true, false, false, true), OTHER(false, false, false, false)
     }
 
     /** Overridable for tests on one phone (`TETHER_SILENCE=qualcomm|mediatek|other|samsung` in the helper's environment). */
@@ -581,15 +589,11 @@ object CallAudio {
                     if (!muted) VendorKeys.cleared()
                     Local("mediatek dl=$v ul=$m", true)
                 }
-                Silence.SAMSUNG_QUALCOMM -> {
-                    // Never muted here (see Silence); undo a mute left by an older version or a crashed helper.
+                Silence.SAMSUNG_QUALCOMM, Silence.QUALCOMM, Silence.OTHER -> {
+                    // Never muted (see Silence: on Samsung One UI ignores it, elsewhere it silenced the injected voice
+                    // too); undo a mute left by an older version or a crashed helper (nobody else mutes this stream).
                     if (streamMuted || am.isStreamMute(AudioManager.STREAM_VOICE_CALL)) muteVoiceStream(false)
-                    Local(if (muted) "voice stream not muted (One UI ignores it): call volume held at its lowest step" else "voice stream restored", true)
-                }
-                Silence.QUALCOMM, Silence.OTHER -> {
-                    // Unmute also when another helper process muted it (a crash mid-call): nobody else mutes this stream.
-                    if (muted || streamMuted || am.isStreamMute(AudioManager.STREAM_VOICE_CALL)) muteVoiceStream(muted)
-                    Local("voice stream ${if (muted) "muted" else "restored"}", true)
+                    Local(if (muted) "voice stream not muted: call volume held at its lowest step" else "voice stream restored", true)
                 }
             }
         } catch (t: Throwable) {

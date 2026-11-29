@@ -1340,7 +1340,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
                     }
                 }
             }
-            quietLocalEarpiece(true) // before the helper drops it to 0, so the saved level is the user's
+            quietLocalEarpiece(true) // before the helper starts, so the saved level is the user's
             startHelper(k.rate, app.prefs.getString("inject", "auto") ?: "auto")
             c.sendUrgent(startMessage(k))
             muteLocalMic(true)
