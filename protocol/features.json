@@ -459,7 +459,9 @@
         {"file": "android/client/src/test/java/app/tether/client/PortedRulesTest.kt", "tests": ["PortedRulesTest"]},
         {"file": "android/client/src/test/java/app/tether/client/NumberShapeTest.kt", "tests": ["NumberShapeTest"]},
         {"file": "ios/TetherTests/RichTextTests.swift", "tests": ["RichTextTests"]},
-        {"file": "ios/TetherTests/ReactionsTests.swift", "tests": ["ReactionsTests"]}
+        {"file": "ios/TetherTests/ReactionsTests.swift", "tests": ["ReactionsTests"]},
+        {"file": "ios/TetherUITests/MessagesUITests.swift", "tests": ["MessagesUITests"]},
+        {"file": "ios/TetherUITests/EntryUITests.swift", "tests": ["EntryUITests"]}
       ]
     },
     {
@@ -469,6 +471,7 @@
         {"file": "ios/TetherCore/Tests/TetherCoreTests/ProblemReportTests.swift", "tests": ["ProblemReportTests"]},
         {"file": "ios/TetherTests/ProblemReportBuilderTests.swift", "tests": ["ProblemReportBuilderTests"]},
         {"file": "ios/TetherTests/SnapshotStoreTests.swift", "tests": ["SnapshotStoreTests"]},
+        {"file": "ios/TetherUITests/LinkUITests.swift", "tests": ["testProblemReportIsBuiltAndScrubbed", "testLinkLog"]},
         {"file": "android/client/src/test/java/app/tether/client/ProblemReportTest.kt", "tests": ["ProblemReportTest"]},
         {"file": "android/core/src/test/java/app/tether/core/ReportTest.kt", "tests": ["ReportTest"]}
       ]
@@ -480,7 +483,21 @@
         {"file": "android/app/src/test/java/app/tether/update/ReleaseTest.kt", "tests": ["ReleaseTest"]},
         {"file": "android/client/src/test/java/app/tether/client/update/ReleaseTest.kt", "tests": ["ReleaseTest"]},
         {"file": "android/app/src/test/java/app/tether/ui/TranslationsTest.kt", "tests": ["TranslationsTest"]},
-        {"file": "android/client/src/test/java/app/tether/client/TranslationsTest.kt", "tests": ["TranslationsTest"]}
+        {"file": "android/client/src/test/java/app/tether/client/TranslationsTest.kt", "tests": ["TranslationsTest"]},
+        {"file": "ios/TetherUITests/PersianUITests.swift", "tests": ["PersianUITests"]}
+      ]
+    },
+    {
+      "id": "iphone-ui-screens",
+      "area": "ui",
+      "tests": [
+        {"file": "ios/TetherUITests/CallScreenUITests.swift", "tests": ["CallScreenUITests"]},
+        {"file": "ios/TetherUITests/ContactsUITests.swift", "tests": ["ContactsUITests"]},
+        {"file": "ios/TetherUITests/EntryUITests.swift", "tests": ["EntryUITests"]},
+        {"file": "ios/TetherUITests/LinkUITests.swift", "tests": ["LinkUITests"]},
+        {"file": "ios/TetherUITests/MessagesUITests.swift", "tests": ["MessagesUITests"]},
+        {"file": "ios/TetherUITests/PersianUITests.swift", "tests": ["PersianUITests"]},
+        {"file": "ios/TetherUITests/PhoneUITests.swift", "tests": ["PhoneUITests"]}
       ]
     },
     {
