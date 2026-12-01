@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Android phone
+
+- The Bluetooth L2CAP listener is reopened until it works after it died (1, 2, 5, 10, 30 s, then every minute); it
+  used to try once and stay closed until the service restarted. Meanwhile clients link over GATT at once (#61).
+
 ## 1.3.2 — 2026-11-29
 
 ### Android phone: a clearer main screen
