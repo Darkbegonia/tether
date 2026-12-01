@@ -115,6 +115,24 @@ final class MessagesUITests: TetherUITestCase {
         wait(text("No Unread Messages"), "Read All left unread conversations")
     }
 
+    /// The unread row at the top of the list: Read All in plain sight, asked first, then nothing is unread and the row goes.
+    func testUnreadRowReadAllAsksThenMarksEverythingRead() {
+        launch()
+        openMessages()
+        let count = wait(element("messages.unreadCount"), "no unread row while conversations are unread")
+        XCTAssertTrue(count.label.contains("unread"), count.label)
+        tap(button("messages.readAllRow"))
+        // Dismissed (Cancel, or a tap outside on iOS 26+): everything stays unread.
+        dismissDialog(element("messages.readAllConfirm"))
+        XCTAssertTrue(element("messages.unreadCount").exists, "Cancel marked them read")
+        tap(button("messages.readAllRow"))
+        tap(wait(element("messages.readAllConfirm"), "Read All did not ask"))
+        waitGone(element("messages.unreadCount"), "the unread row stayed after Read All")
+        tap(element("messages.edit"))
+        tap(button("Unread"))
+        wait(text("No Unread Messages"), "Read All left unread conversations")
+    }
+
     func testConversationRowMenu() {
         launch()
         openMessages()
@@ -203,7 +221,7 @@ final class MessagesUITests: TetherUITestCase {
     func testOneTimeCodeCopyButton() {
         launch()
         openMessages()
-        tap(conversation(4))
+        tap(scrollTo(conversation(4)))   // below the unread row on smaller screens
         tap(button("Copy code 482913"))
         wait(text("Code 482913 copied"))
     }

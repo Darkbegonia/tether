@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Messages
+
+- **Read All in plain sight**: while texts are unread, the iPhone's Messages list starts with "N unread · Read All",
+  and Tether Client has a **Read all** button beside the search field (it had none). Both ask first; then every
+  conversation is read here, on the Android phone and on the other devices (it was only in the iPhone's Edit menu).
+
 ### Call audio
 
 - On phones where Tether cannot put the client's voice into the call (no inject method opens, e.g. Galaxy A22 / A14:

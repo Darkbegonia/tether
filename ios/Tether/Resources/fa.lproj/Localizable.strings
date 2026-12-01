@@ -307,6 +307,9 @@
 "All Messages" = "همهٔ پیام‌ها";
 "Unread" = "خوانده‌نشده";
 "No Unread Messages" = "پیام خوانده‌نشده‌ای نیست";
+"%lld unread" = "%lld خوانده‌نشده";
+"Mark all as read?" = "همه خوانده شوند؟";
+"%lld unread messages will be marked as read here, on your Android phone and on your other devices." = "%lld پیام خوانده‌نشده اینجا، روی گوشی اندرویدی و روی دستگاه‌های دیگرتان «خوانده‌شده» می‌شوند.";
 "Select All" = "انتخاب همه";
 "Deselect All" = "لغو انتخاب همه";
 "Read" = "خوانده‌شده";

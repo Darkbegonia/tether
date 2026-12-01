@@ -282,6 +282,9 @@
 "All Messages" = "Tüm Mesajlar";
 "Unread" = "Okunmamış";
 "No Unread Messages" = "Okunmamış Mesaj Yok";
+"%lld unread" = "%lld okunmamış";
+"Mark all as read?" = "Tümü okundu olarak işaretlensin mi?";
+"%lld unread messages will be marked as read here, on your Android phone and on your other devices." = "%lld okunmamış mesaj burada, Android telefonunuzda ve diğer cihazlarınızda okundu olarak işaretlenecek.";
 "Select All" = "Tümünü Seç";
 "Deselect All" = "Tüm Seçimleri Kaldır";
 "Read" = "Okundu";
