@@ -82,7 +82,7 @@ jobs:
   apple:
     name: Apple (Swift SDK, docs, examples, iPhone app)
     runs-on: macos-15
-    timeout-minutes: 75   # the iPhone UI tests take ~25 min on this runner
+    timeout-minutes: 100   # the iPhone UI tests take ~40 min on this runner (2026-12-01)
     steps:
       - uses: actions/checkout@v7
       - name: Swift SDK tests (the root package runs the same tests as ios/TetherCore)
