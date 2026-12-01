@@ -58,7 +58,9 @@ description, and tap them (`Screens.kt` in each app's `screens` test package).
 
 ## On-device checks
 
-Automatic tests cannot see Bluetooth, the phone network or audio hardware. With the Android phone attached:
+Automatic tests cannot see Bluetooth, the phone network or audio hardware. With the Android phone attached (USB, or
+over Wi-Fi: with `TETHER_ANDROID_SERIAL` set and the phone not on the cable, `tools/lib.sh` connects to it over the
+network when adb can reach it there, see `tools/local.env.example`):
 
 ```bash
 tools/device-test.sh             # test-line calls (answer, decline, remote hang-up, outgoing), a dry sync, phone tools
