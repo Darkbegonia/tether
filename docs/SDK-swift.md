@@ -99,6 +99,10 @@ The iPhone app and the Android client follow these rules; a client of your own s
 - **Answer wake notifications.** When the wake characteristic notifies, send something at once (a ping): the phone
   closes a session that stays silent after a wake. With no session, or one that does not answer, start a new one;
   do the same when the phone's Tether service changes (`didModifyServices`). `TetherLink` does all of this.
+- **Get back to L2CAP.** When opening L2CAP failed and the session runs over GATT, try L2CAP again later on the same
+  connection while no call is up: GATT is the weaker path under call load. `TetherLink` tries after 1, 2 and 5 minutes;
+  tell it about calls with `setCallsUp(_:)` so it never restarts a session during one. Keep GATT writes and
+  notifications at most 512 bytes (ATT's attribute maximum), whatever the MTU.
 - **Ignore what you do not know.** Unknown message types and fields are skipped, never an error (§5); switch over
   public enums with a `default`.
 

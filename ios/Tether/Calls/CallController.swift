@@ -404,6 +404,7 @@ final class CallController: NSObject {
     /// The microphone goes out only while a call here is connected (CallUplink).
     private func updateUplink() {
         model.audio.setUplink(open: CallUplink.open(callStates: info.values.map(\.state)))
+        model.link.setCallsUp(!info.isEmpty)
     }
 
     /// The far end was busy or the network failed the call: the tone plays through the call's audio, the call screen

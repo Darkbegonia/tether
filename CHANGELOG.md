@@ -20,6 +20,10 @@
 - The Android phone app crashed when a GATT notification was longer than 512 bytes (the iPhone had negotiated an MTU
   above 515 after a reconnect): GATT pieces are now at most 512 bytes in the phone app and Tether Client, and a
   notification Android refuses closes that link instead of the app (seen on the owner's A54, 2026-11-30, mid-call).
+- After opening L2CAP failed, the iPhone stayed on the GATT fallback for the whole session (50 minutes that night,
+  and a call over it broke twice with `authFailed`). It now tries L2CAP again after 1, 2 and 5 minutes, never during
+  a call (`TetherLink.setCallsUp`). Tether Client keeps its GATT fallback until the next connection (not ported yet:
+  never run on a real second phone).
 
 ### Android phone
 
