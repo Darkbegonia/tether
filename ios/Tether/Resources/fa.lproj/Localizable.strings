@@ -221,7 +221,11 @@
 "Show in Keypad" = "نمایش در صفحه‌کلید";
 "Show calls in the Phone app" = "نمایش تماس‌ها در برنامه Phone";
 "Numbers in other apps" = "شماره‌ها در برنامه‌های دیگر";
-"Calls made here also appear in the Phone app's Recents; tapping one calls back through the Android phone. To call numbers you tap in other apps, choose this app in Settings › Apps › Default Apps › Calling (needs a paid Apple developer account), or use the \"Call with\" shortcut in the Shortcuts app." = "تماس‌های این برنامه در «اخیر» برنامه Phone هم دیده می‌شوند و با لمس هرکدام، از طریق گوشی اندرویدی دوباره تماس گرفته می‌شود. برای تماس با شماره‌هایی که در برنامه‌های دیگر لمس می‌کنید، این برنامه را در Settings › Apps › Default Apps › Calling انتخاب کنید (به حساب پولی توسعه‌دهنده اپل نیاز دارد)، یا از میان‌بر «Call with» در برنامه Shortcuts استفاده کنید.";
+"Copy contacts puts the Android phone's contacts in a \"Tether\" group in this iPhone's Contacts, kept up to date, so the Phone app, Siri and caller ID show their names; numbers already in your own contacts are left out. Switching it off deletes exactly those copies. Calls made here also appear in the Phone app's Recents; tapping one calls back through the Android phone. To call numbers you tap in other apps, choose this app in Settings › Apps › Default Apps › Calling (needs a paid Apple developer account), or use the \"Call with\" shortcut in the Shortcuts app." = "«کپی مخاطبین» مخاطبین گوشی اندرویدی را در گروه «Tether» در Contacts این آیفون می‌گذارد و به‌روز نگه می‌دارد، تا برنامهٔ Phone، Siri و نمایش تماس‌گیرنده نامشان را نشان دهند؛ شماره‌هایی که در مخاطبین خودتان هست کپی نمی‌شوند. خاموش کردنش دقیقاً همان کپی‌ها را پاک می‌کند. تماس‌های این برنامه در «اخیر» برنامه Phone هم دیده می‌شوند و با لمس هرکدام، از طریق گوشی اندرویدی دوباره تماس گرفته می‌شود. برای تماس با شماره‌هایی که در برنامه‌های دیگر لمس می‌کنید، این برنامه را در Settings › Apps › Default Apps › Calling انتخاب کنید (به حساب پولی توسعه‌دهنده اپل نیاز دارد)، یا از میان‌بر «Call with» در برنامه Shortcuts استفاده کنید.";
+"Copy contacts to this iPhone" = "کپی مخاطبین به این آیفون";
+"%lld contacts from the Android phone in the Tether group" = "%lld مخاطب از گوشی اندرویدی در گروه Tether";
+"Could not copy contacts: %@" = "کپی مخاطبین نشد: %@";
+"Contacts access was refused: allow it in Settings › Cellular › Contacts." = "دسترسی به مخاطبین داده نشد: در Settings › Cellular › Contacts اجازه دهید.";
 
 /* iOS 16 stand-ins */
 "No Results for “%@”" = "نتیجه‌ای برای «%@» نیست";

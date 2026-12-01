@@ -619,6 +619,7 @@ struct BlockedListView: View {
 struct PhoneLinksSection: View {
     @Environment(\.appModel) private var model
     @AppStorage(CallController.phoneRecentsKey) private var inPhoneRecents = true   // CallController.callsInPhoneRecents
+    @AppStorage(ContactsMirror.enabledKey) private var mirror = false
 
     var body: some View { WithPerceptionTracking { bodyContent } }
 
@@ -626,10 +627,22 @@ struct PhoneLinksSection: View {
         Section {
             Toggle(isOn: $inPhoneRecents) { Label("Show calls in the Phone app", systemImage: "clock.arrow.circlepath") }
                 .onChangeCompat(of: inPhoneRecents) { _ in model.calls.applyRecentsSetting() }
+            Toggle(isOn: Binding(get: { mirror }, set: { on in
+                mirror = on
+                if on {
+                    model.contactsMirror.turnOn(model.data.contacts) { granted in if !granted { mirror = false } }
+                } else {
+                    model.contactsMirror.turnOff()
+                }
+            })) { Label("Copy contacts to this iPhone", systemImage: "person.crop.circle.badge.plus") }
+                .accessibilityIdentifier("link.contactsMirror")
+            if mirror, let s = model.contactsMirrorStatus {
+                Text(s).font(.footnote).foregroundStyle(.secondary)
+            }
         } header: {
             Text("Numbers in other apps")
         } footer: {
-            Text("Calls made here also appear in the Phone app's Recents; tapping one calls back through the Android phone. To call numbers you tap in other apps, choose this app in Settings › Apps › Default Apps › Calling (needs a paid Apple developer account), or use the \"Call with\" shortcut in the Shortcuts app.")
+            Text("Copy contacts puts the Android phone's contacts in a \"Tether\" group in this iPhone's Contacts, kept up to date, so the Phone app, Siri and caller ID show their names; numbers already in your own contacts are left out. Switching it off deletes exactly those copies. Calls made here also appear in the Phone app's Recents; tapping one calls back through the Android phone. To call numbers you tap in other apps, choose this app in Settings › Apps › Default Apps › Calling (needs a paid Apple developer account), or use the \"Call with\" shortcut in the Shortcuts app.")
         }
     }
 }

@@ -7,6 +7,11 @@
 - Calls through Tether are listed in the iPhone Phone app's Recents by default, as a SIM's calls are (the switch in
   Link › Numbers in other apps turns it off; an "off" set earlier is kept). Tether Client's calls go into the Android
   phone's call log too (Android 11+).
+- **Copy contacts to this iPhone** (Link › Numbers in other apps, off by default): the Android phone's contacts go into
+  a "Tether" group in the iPhone's Contacts and stay up to date, so the Phone app's Recents, Siri and caller ID show
+  names as with the SIM in the iPhone. Numbers already in your own contacts are left out; only copies Tether made are
+  ever changed, and switching it off deletes exactly those. iPhone only (Tether Client reads the Android phone's
+  contacts in its own Contacts tab).
 
 ### Carrier codes (USSD)
 

@@ -69,6 +69,13 @@ final class AppModel {
         #endif
     }()
     @PerceptionIgnored let link: TetherLink
+    /// The Android phone's contacts in this iPhone's Contacts (Link › Numbers in other apps; off by default).
+    @PerceptionIgnored lazy var contactsMirror: ContactsMirror = {
+        let m = ContactsMirror()
+        m.onStatus = { [weak self] in self?.contactsMirrorStatus = self?.contactsMirror.status }
+        return m
+    }()
+    var contactsMirrorStatus: String?
     @PerceptionIgnored private let store = SnapshotStore()
     /// Extensions (protocol §7, docs/EXTENDING.md): registered in `registerExtensions`; messages reach them only from
     /// the fallback of `received`, after every core type.
@@ -369,6 +376,7 @@ final class AppModel {
     }
 
     private func rebuildIndex() {
+        if !AppModel.runningTests { contactsMirror.contactsChanged(data.contacts) }
         var n: [String: String] = [:], p: [String: String] = [:]
         for c in data.contacts {
             for ph in c.phones {
