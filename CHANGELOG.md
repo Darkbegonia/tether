@@ -19,6 +19,11 @@
   it ran on the Android phone's own screen and no answer reached the iPhone. Codes from the Keypad and Link › Phone
   tools open a conversation sheet with the carrier's answers and, while the carrier's menu is open, a field for your
   choice (`ussd.reply`) and Cancel (`ussd.cancel`); the iPhone had no way to answer a menu (Tether Client already had).
+- Dialed carrier codes (for carriers that refuse Android's background USSD) are faster and keep their menu: an answer
+  shown with its OK / Send button is taken at the first screen read (it waited for a second, ~3 s more each time),
+  the check for leftover dialogs before dialing reads the window list (0.1 s) instead of the screen (~3 s), and the
+  Android phone's screen stays on (dimmed, at most 2 minutes) while a menu waits for your reply: on a locked Samsung
+  the screen went off 10 s after the menu showed and Android cancelled the menu with it.
 
 ### Messages
 
