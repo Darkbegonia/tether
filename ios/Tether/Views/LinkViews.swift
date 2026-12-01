@@ -618,7 +618,7 @@ struct BlockedListView: View {
 /// Calling numbers from other apps (tel: links, Shortcuts, the Phone app's Recents); docs/USAGE.md.
 struct PhoneLinksSection: View {
     @Environment(\.appModel) private var model
-    @AppStorage(CallController.phoneRecentsKey) private var inPhoneRecents = false
+    @AppStorage(CallController.phoneRecentsKey) private var inPhoneRecents = true   // CallController.callsInPhoneRecents
 
     var body: some View { WithPerceptionTracking { bodyContent } }
 

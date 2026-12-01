@@ -39,7 +39,7 @@ phone is not connected it says so and **Show in Keypad** (or Cancel) leaves the 
 | Route | What you do once | Account |
 | --- | --- | --- |
 | Default calling app (iOS 18.2 or later): every phone number you tap opens Tether | Settings › Apps › Default Apps › Calling › choose Tether (shown under its display name) | Paid developer program only (`com.apple.developer.calling-app`); with a free account the app is not offered there |
-| The Phone app's Recents: tap a Tether call there to call back through the Android phone | Link tab › Numbers in other apps › **Show calls in the Phone app** | Any |
+| The Phone app's Recents: Tether's calls are listed there as a SIM's calls are; tap one to call back through the Android phone | On by default; Link tab › Numbers in other apps › **Show calls in the Phone app** turns it off | Any |
 | Shortcuts / Siri: "Call with Tether" | Nothing (the App Shortcut is built in). Siri asks for the number. In a shortcut, pass a number or any text containing one, e.g. *Receive text from Share Sheet → Call a Number*, to call a number selected in any app via Share | Any |
 | URL scheme: `tether://dial?number=%2B15550100` (also `tether:call?number=…`, `tether://dial/<number>`) | Use it from Shortcuts (Open URL) or a link; iOS asks "Open in …?" first | Any |
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Calls like a SIM's
+
+- Calls through Tether are listed in the iPhone Phone app's Recents by default, as a SIM's calls are (the switch in
+  Link › Numbers in other apps turns it off; an "off" set earlier is kept). Tether Client's calls go into the Android
+  phone's call log too (Android 11+).
+
 ### Carrier codes (USSD)
 
 - The iPhone's **Keypad** sends a carrier code such as `*100#` as a carrier code on the chosen SIM: dialed as a call,
