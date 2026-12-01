@@ -15,6 +15,12 @@
   their microphone (`audio.uplink`, protocol §5). They used to send it anyway and the phone dropped it: half the
   Bluetooth traffic of a call for nothing, and with Bluetooth tethering on the link stalled for seconds (#64).
 
+### Link stability
+
+- The Android phone app crashed when a GATT notification was longer than 512 bytes (the iPhone had negotiated an MTU
+  above 515 after a reconnect): GATT pieces are now at most 512 bytes in the phone app and Tether Client, and a
+  notification Android refuses closes that link instead of the app (seen on the owner's A54, 2026-11-30, mid-call).
+
 ### Android phone
 
 - The Bluetooth L2CAP listener is reopened until it works after it died (1, 2, 5, 10, 30 s, then every minute); it
