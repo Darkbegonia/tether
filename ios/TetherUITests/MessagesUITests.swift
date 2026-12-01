@@ -119,15 +119,16 @@ final class MessagesUITests: TetherUITestCase {
     func testUnreadRowReadAllAsksThenMarksEverythingRead() {
         launch()
         openMessages()
-        let count = wait(element("messages.unreadCount"), "no unread row while conversations are unread")
-        XCTAssertTrue(count.label.contains("unread"), count.label)
+        // By its text: on iOS 26 the identifier also matched a row's "Mark Unread" action.
+        let unreadRow = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+ unread$")).firstMatch
+        wait(unreadRow, "no unread row while conversations are unread")
         tap(button("messages.readAllRow"))
         // Dismissed (Cancel, or a tap outside on iOS 26+): everything stays unread.
         dismissDialog(element("messages.readAllConfirm"))
-        XCTAssertTrue(element("messages.unreadCount").exists, "Cancel marked them read")
+        XCTAssertTrue(unreadRow.exists, "Cancel marked them read")
         tap(button("messages.readAllRow"))
         tap(wait(element("messages.readAllConfirm"), "Read All did not ask"))
-        waitGone(element("messages.unreadCount"), "the unread row stayed after Read All")
+        waitGone(unreadRow, "the unread row stayed after Read All")
         tap(element("messages.edit"))
         tap(button("Unread"))
         wait(text("No Unread Messages"), "Read All left unread conversations")
