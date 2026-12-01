@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.3.3 — 2026-12-01
+
 ### Calls like a SIM's
 
 - Calls through Tether are listed in the iPhone Phone app's Recents by default, as a SIM's calls are (the switch in
