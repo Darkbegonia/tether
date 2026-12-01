@@ -252,11 +252,13 @@
     },
     "ussd.reply": {
       "android": [{"file": "android/app/src/test/java/app/tether/hub/HubToolsTest.kt", "tests": ["carrierCodesAreCheckedAndATestClientsAreNeverSent"]}],
-      "client": [{"file": "android/client/src/test/java/app/tether/client/UssdTest.kt", "tests": ["anOpenMenuIsAnsweredAndCancelledOnTheAndroidPhone"]}]
+      "client": [{"file": "android/client/src/test/java/app/tether/client/UssdTest.kt", "tests": ["anOpenMenuIsAnsweredAndCancelledOnTheAndroidPhone"]}],
+      "ios": [{"file": "ios/TetherTests/AppModelSendTests.swift", "tests": ["testUssdMenuConversation"]}]
     },
     "ussd.cancel": {
       "android": [{"file": "android/app/src/test/java/app/tether/hub/HubToolsTest.kt", "tests": ["carrierCodesAreCheckedAndATestClientsAreNeverSent"]}],
-      "client": [{"file": "android/client/src/test/java/app/tether/client/UssdTest.kt", "tests": ["anOpenMenuIsAnsweredAndCancelledOnTheAndroidPhone"]}]
+      "client": [{"file": "android/client/src/test/java/app/tether/client/UssdTest.kt", "tests": ["anOpenMenuIsAnsweredAndCancelledOnTheAndroidPhone"]}],
+      "ios": [{"file": "ios/TetherTests/AppModelSendTests.swift", "tests": ["testUssdMenuConversation"]}]
     },
     "phone.find": {
       "android": [{"file": "android/app/src/test/java/app/tether/hub/HubToolsTest.kt", "tests": ["findMyPhoneStopsAndATestClientNeverRingsIt"]}],

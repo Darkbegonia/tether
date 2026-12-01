@@ -190,6 +190,8 @@
 "The app was closed. Open it again to keep receiving calls and messages from your Android phone." = "Uygulama kapatıldı. Android telefonunuzdan arama ve mesaj almaya devam etmek için yeniden açın.";
 "Phone tools" = "Telefon araçları";
 "Waiting for the carrier…" = "Operatör bekleniyor…";
+"Carrier code" = "Operatör kodu";
+"Your choice" = "Seçiminiz";
 "No answer" = "Yanıt yok";
 "Find phone" = "Telefonu bul";
 "Ringer" = "Zil sesi";

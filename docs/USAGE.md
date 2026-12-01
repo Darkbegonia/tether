@@ -91,8 +91,11 @@ there is no way to put Tether in the button list of the Contacts app or to make 
 
 Link tab › **Phone tools** (shown when the Android phone's Tether supports it):
 
-- **Carrier codes**: type a code such as a balance check (`*123#`), pick the SIM and tap Send; the carrier's answer shows
-  below (30 s limit). Only `*` / `#` codes are accepted. Carrier codes may cost money.
+- **Carrier codes**: type a code such as a balance check (`*123#`) here or on the **Keypad** (the call button sends it
+  as a carrier code, not a call), pick the SIM and send. The exchange opens as a conversation: your code, the
+  carrier's answer and, when the carrier shows a menu (`1. Balance 2. Packages…`), a field for your choice; **Cancel**
+  closes the menu, **Done** closes the sheet (and an open menu with it). 30 s per answer. Only `*` / `#` codes are
+  accepted. Carrier codes may cost money.
 - **Find phone**: rings the Android phone loudly (alarm volume at maximum, restored afterwards) for up to 30 seconds. It
   stops when you switch it off, tap Stop in its notification or unlock it.
 - **Ringer**: Ring, Vibrate or Silent. Silent needs Do Not Disturb access for Tether on the Android phone (Settings ›

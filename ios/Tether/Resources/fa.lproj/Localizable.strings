@@ -201,6 +201,8 @@
 /* Phone tools: carrier codes, find phone, ringer */
 "Phone tools" = "ابزارهای گوشی";
 "Waiting for the carrier…" = "در انتظار پاسخ اپراتور…";
+"Carrier code" = "کد اپراتور";
+"Your choice" = "انتخاب شما";
 "No answer" = "بدون پاسخ";
 "Find phone" = "پیدا کردن گوشی";
 "Ringer" = "زنگ";

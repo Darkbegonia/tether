@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Carrier codes (USSD)
+
+- The iPhone's **Keypad** sends a carrier code such as `*100#` as a carrier code on the chosen SIM: dialed as a call,
+  it ran on the Android phone's own screen and no answer reached the iPhone. Codes from the Keypad and Link › Phone
+  tools open a conversation sheet with the carrier's answers and, while the carrier's menu is open, a field for your
+  choice (`ussd.reply`) and Cancel (`ussd.cancel`); the iPhone had no way to answer a menu (Tether Client already had).
+
 ### Messages
 
 - Long conversations no longer open on a blank screen: the iPhone draws the newest 150 messages (estimated row heights

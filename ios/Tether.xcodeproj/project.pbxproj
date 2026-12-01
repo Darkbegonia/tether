@@ -26,6 +26,7 @@
 		59E68ACF2F32F076A914B45E /* Notifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E080E7A804FAA834C5B422C /* Notifications.swift */; };
 		603FD7C492722E6BCC58DF92 /* TetherApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E78B07440A9F776F7720DC /* TetherApp.swift */; };
 		69CEAB8F7836904B56C3BB0E /* AppModelSendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E35F2F4D12A4EAF7E4687F6A /* AppModelSendTests.swift */; };
+		72E7279AAA55BC9E45970073 /* UssdSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BF22F6119563FB27D2F0AB3 /* UssdSheet.swift */; };
 		7F9D8B9D78E0ED4BCFBF9DEA /* Reactions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E803D30C4167643F5945FF0 /* Reactions.swift */; };
 		83B205328808D1436E1B8387 /* LinkJournalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C567AA851BD82FCD74E3DFEA /* LinkJournalTests.swift */; };
 		8DC705297C3FC4B035C0F1FC /* Compat.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FEECE0003BC61F76A0EAD2 /* Compat.swift */; };
@@ -88,6 +89,7 @@
 		198370B4652725258C8BDEC3 /* PhoneUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneUITests.swift; sourceTree = "<group>"; };
 		19FB8821122FBA2B1EC51CFE /* PersianUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersianUITests.swift; sourceTree = "<group>"; };
 		1B8B6670F2FFC88848754BEC /* ContactsViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactsViews.swift; sourceTree = "<group>"; };
+		1BF22F6119563FB27D2F0AB3 /* UssdSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UssdSheet.swift; sourceTree = "<group>"; };
 		23BD318D5A6CCF4E6B1A32F9 /* CallControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CallControllerTests.swift; sourceTree = "<group>"; };
 		27B65CC0FCBA237E0DB09A99 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		2DA61731764D0BD434A1ADA3 /* UITestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestSupport.swift; sourceTree = "<group>"; };
@@ -262,6 +264,7 @@
 				D8299BCD38C963DC339407E1 /* PhoneViews.swift */,
 				037EF8B195543E690E67E6E9 /* RichText.swift */,
 				68E92BEFCE1B8F4B1907491F /* RootView.swift */,
+				1BF22F6119563FB27D2F0AB3 /* UssdSheet.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -535,6 +538,7 @@
 				E94D17DD6D42BF34C5B5A9AC /* Signing.swift in Sources */,
 				BC6EB0742A0E13F9AC556974 /* Stores.swift in Sources */,
 				603FD7C492722E6BCC58DF92 /* TetherApp.swift in Sources */,
+				72E7279AAA55BC9E45970073 /* UssdSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

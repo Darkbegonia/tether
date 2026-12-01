@@ -731,7 +731,7 @@ struct PhoneToolsSection: View {
                     TextField("*123#", text: $code)
                         .keyboardType(.numbersAndPunctuation).autocorrectionDisabled().textInputAutocapitalization(.never)
                         .font(.body.monospaced())
-                    Button("Send") { model.sendUssd(code, sub: chosenSub) }
+                    Button("Send") { model.startUssd(code, sub: chosenSub) }
                         .disabled(!UssdCode.isValid(code.trimmingCharacters(in: .whitespaces)) || model.ussdPending || !model.linkState.isConnected)
                 }
                 if status.sims.count > 1 {
