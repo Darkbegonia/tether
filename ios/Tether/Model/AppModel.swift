@@ -839,6 +839,8 @@ final class AppModel {
                 else { calls.dialAccepted() }
             case MsgType.audioStart:
                 audio.configure(try Control.body(AudioStart.self, from: payload))
+            case MsgType.audioUplink:
+                audio.setPhoneTakesUplink(try Control.body(AudioUplink.self, from: payload).on)
             case MsgType.audioStop:
                 audio.remoteStopped()
             case MsgType.audioStats:

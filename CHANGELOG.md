@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Call audio
+
+- On phones where Tether cannot put the client's voice into the call (no inject method opens, e.g. Galaxy A22 / A14:
+  the phone's own microphone carries the call), the Android phone now tells the iPhone and Tether Client not to send
+  their microphone (`audio.uplink`, protocol §5). They used to send it anyway and the phone dropped it: half the
+  Bluetooth traffic of a call for nothing, and with Bluetooth tethering on the link stalled for seconds (#64).
+
 ### Android phone
 
 - The Bluetooth L2CAP listener is reopened until it works after it died (1, 2, 5, 10, 30 s, then every minute); it

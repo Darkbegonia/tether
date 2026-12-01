@@ -70,6 +70,10 @@ The iPhone app and the Android client follow these rules; a client of your own s
 - **Send the microphone only once the call is `active`.** The modem takes no uplink while a call dials; the phone
   drops what arrives before that, and sending it only costs airtime the downlink needs. Start the uplink afresh when
   the call becomes active (or active again after hold).
+- **Stop the microphone on `audio.uplink {on: false}`.** The phone could not open any way to put your voice into the
+  call (its own microphone carries it): send no audio frames until `on: true` or the next `audio.start`, which always
+  means "send" again. The downlink keeps the whole link to itself (§5).
+- **An empty PSM also comes from a newer phone whose L2CAP listener is being reopened**: the same GATT fallback applies.
 - **Check the microphone.** On iOS a refused microphone permission records silence without an error: ask for it before
   the first call and tell the user when the input is refused or silent.
 - **Read `status.helper.audio`.** "full" (Android 13+), "fallback" (11–12, best effort) or "unavailable" (8–10): with
