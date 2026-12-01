@@ -13,6 +13,11 @@
 
 - The Bluetooth L2CAP listener is reopened until it works after it died (1, 2, 5, 10, 30 s, then every minute); it
   used to try once and stay closed until the service restarted. Meanwhile clients link over GATT at once (#61).
+- Conscrypt 2.10.0 (TLS of the wireless-debugging connection that starts the audio helper; #60).
+
+### Examples
+
+- The Kotlin example builds with Gradle 9.9.3 (#60).
 
 ## 1.3.2 — 2026-11-29
 
