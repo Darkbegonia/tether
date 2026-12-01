@@ -15,6 +15,10 @@
   used to try once and stay closed until the service restarted. Meanwhile clients link over GATT at once (#61).
 - Conscrypt 2.10.0 (TLS of the wireless-debugging connection that starts the audio helper; #60).
 
+### Docs
+
+- Install guide (English, Persian): SideStore's "403 Forbidden" / "Unparseable format" at sign-in and what to do (#63).
+
 ### Examples
 
 - The Kotlin example builds with Gradle 9.9.3 (#60).
