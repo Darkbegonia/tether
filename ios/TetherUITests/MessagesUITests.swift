@@ -133,6 +133,24 @@ final class MessagesUITests: TetherUITestCase {
         wait(text("No Unread Messages"), "Read All left unread conversations")
     }
 
+    /// A long conversation opens at its newest message, not on a blank screen past the end (owner, 2026-12-01).
+    func testALongConversationOpensAtItsNewestMessage() {
+        launch(["-TetherDemoLongThread"])
+        let newest = wait(text("The newest demo message"), "the long conversation did not open")
+        let transcript = element("thread.transcript")
+        XCTAssertTrue(newest.isHittable, "the newest message is not on screen")
+        // Its bubble sits in the transcript's lower half, with no empty screen below it.
+        XCTAssertGreaterThan(newest.frame.midY, transcript.frame.midY, "the newest message is not at the bottom")
+        XCTAssertLessThan(transcript.frame.maxY - newest.frame.maxY, 140, "blank space under the newest message")
+        // 300 messages: the newest 150 are drawn, the rest behind "Show earlier messages".
+        XCTAssertTrue(element("thread.earlier").exists, "no Show earlier messages above the newest 150")
+        // Back and open it again: same.
+        goBack()
+        tap(scrollTo(conversation(7)))
+        let again = wait(text("The newest demo message"))
+        XCTAssertTrue(again.isHittable, "the newest message is not on screen the second time")
+    }
+
     func testConversationRowMenu() {
         launch()
         openMessages()

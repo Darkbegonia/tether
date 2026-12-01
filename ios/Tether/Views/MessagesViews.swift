@@ -291,6 +291,8 @@ struct ThreadView: View {
     /// Selecting messages (to delete, copy or forward several).
     @State private var selecting = false
     @State private var picked: Set<Int64> = []
+    /// How many of the newest messages are drawn ([ThreadWindow]); "Show earlier messages" adds more.
+    @State private var shownCount = ThreadWindow.page
     @State private var confirmDeletePicked = false
     @State private var selectingText: Sms?
     @State private var forwarding: ForwardDraft?
@@ -362,8 +364,26 @@ struct ThreadView: View {
         let allChosen = !shown.isEmpty && chosen.count == shown.count
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(rows(reacted.messages)) { r in
+                // A plain stack of the newest messages, not a LazyVStack: with bubbles of very different heights the
+                // lazy stack's estimated height put the bottom far past the real end, and long threads opened on a
+                // blank screen until scrolled up (owner, 2026-12-01; the UI test's thread measured 388 screens).
+                let all = rows(reacted.messages)
+                let window = ThreadWindow.visible(all.count, shown: shownCount)
+                VStack(spacing: 0) {
+                    if window.lowerBound > 0 {
+                        Button {
+                            let first = all[window.lowerBound].message.id
+                            shownCount += ThreadWindow.page
+                            DispatchQueue.main.async { proxy.scrollTo(first, anchor: .top) }
+                        } label: {
+                            Label("Show earlier messages", systemImage: "arrow.up.circle")
+                                .font(.footnote.weight(.semibold))
+                        }
+                        .buttonStyle(.borderless)
+                        .padding(.vertical, 10)
+                        .accessibilityIdentifier("thread.earlier")
+                    }
+                    ForEach(all[window]) { r in
                         if let h = r.header {
                             Text(h).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
                                 .padding(.top, 14).padding(.bottom, 6)
@@ -975,4 +995,11 @@ struct ComposeView: View {
         }
         return out
     }
+}
+
+/// Which messages of a conversation are drawn: the newest [page], and [page] more per "Show earlier messages".
+enum ThreadWindow {
+    static let page = 150
+    /// The range of rows (oldest first) to draw out of [count], given how many are [shown].
+    static func visible(_ count: Int, shown: Int) -> Range<Int> { max(0, count - max(shown, page))..<count }
 }

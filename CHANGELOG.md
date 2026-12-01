@@ -4,6 +4,9 @@
 
 ### Messages
 
+- Long conversations no longer open on a blank screen: the iPhone draws the newest 150 messages (estimated row heights
+  of a lazy list put the bottom far past the real end when bubbles differ a lot in height), and **Show earlier
+  messages** at the top adds 150 more.
 - **Read All in plain sight**: while texts are unread, the iPhone's Messages list starts with "N unread · Read All",
   and Tether Client has a **Read all** button beside the search field (it had none). Both ask first; then every
   conversation is read here, on the Android phone and on the other devices (it was only in the iPhone's Edit menu).
