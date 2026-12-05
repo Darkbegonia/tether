@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Android phone
+
+- "Show the call screen on this phone" switched off now also keeps the Android phone's screen off while a call rings
+  and a client (iPhone, Tether Client) is linked: only its notification, with Answer and Decline, shows (#59, #75).
+  A call you answer or dial on the Android phone still shows its screen.
+
 ## 1.3.3 — 2026-12-01
 
 ### Calls like a SIM's

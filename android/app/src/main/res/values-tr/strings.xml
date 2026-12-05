@@ -101,7 +101,7 @@
     <string name="audio_android11_12">Android 11 ve 12\'de arama sesi telefonun arama kaydı yolunu kullanır ve yalnızca bu telefon izin verirse çalışır. Denetlemek için bir arama sırasında öz testi çalıştırın.</string>
     <string name="audio_blocked">Bu telefonun yazılımı bir aramada Tether\'a arama sesi vermedi (arama ona sessizlik gibi geldi veya hiç kaydedilemedi), bu yüzden aramalar burada aktarılmıyor: yine iPhone\'dan yanıtlanır, yapılır ve bitirilir, ancak bu telefondan duyar ve konuşursunuz. Bir sistem güncellemesi veya aramayı duyan bir öz test arama sesini yeniden açar. Telefonun kendi aramalarında da ses yoksa telefonu bir kez yeniden başlatın.</string>
     <string name="call_screen_bridged">Arama iPhone\'dayken bu telefonun arama ekranını göster</string>
-    <string name="call_screen_bridged_note">Arama iPhone\'da veya başka bir istemcideyken açılan arama ekranını gizlemek için kapatın. Bu telefonda yanıtladığınız veya yaptığınız aramalar ekranlarını yine gösterir ve arama bildirimi kalır.</string>
+    <string name="call_screen_bridged_note">Arama çalarken veya iPhone\'da ya da başka bir istemcideyken arama ekranının açılmaması için kapatın (Yanıtla ve Reddet içeren bildirim kalır). Bu telefonda yanıtladığınız veya yaptığınız aramalar ekranlarını gösterir.</string>
     <string name="audio_needs_android13">Arama sesi için Android 13 veya üstü gerekir. Bu telefonda aramalar yine iPhone\'dan yanıtlanır, yapılır ve bitirilir, ancak sesleri bu telefonda kalır.</string>
     <string name="mic_mute_on">Açık: Tether her aramada sesinizin karşı tarafa hâlâ ulaştığını denetler, ulaşmıyorsa sessize almayı kapatır.</string>
     <string name="mic_mute_incall_music">Sesi arama içi müzik yolundan (telephony_tx) giden aramalar için açık: orada Android\'in mikrofonu sessize alması sesinizi aramada bırakır ve Tether bunu denetler. Diğer yollarda bu telefonun mikrofonu açık kalır (sessize almak sizin sesinizi de keserdi). Karşı taraf kendi sesinin yankısını duyuyorsa bunu deneyin.</string>
@@ -285,7 +285,7 @@
     <string name="ui_end_to_end">uçtan uca</string>
     <string name="ui_settings">Ayarlar</string>
     <string name="ui_call_screen">Arama ekranını bu telefonda göster</string>
-    <string name="ui_call_screen_sub">Arama iPhone\'dayken. Arama bildirimi her durumda kalır.</string>
+    <string name="ui_call_screen_sub">Arama çalarken veya iPhone\'dayken. Yanıtla ve Reddet içeren arama bildirimi her durumda kalır.</string>
     <string name="ui_updates">Güncellemeler</string>
     <string name="ui_daily_check">Güncellemeleri günde bir kez denetle</string>
     <string name="ui_help">Yardım ve tanılama</string>
