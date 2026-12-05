@@ -7,6 +7,8 @@
 - "Show the call screen on this phone" switched off now also keeps the Android phone's screen off while a call rings
   and a client (iPhone, Tether Client) is linked: only its notification, with Answer and Decline, shows (#59, #75).
   A call you answer or dial on the Android phone still shows its screen.
+- Sync on the SIM phone preserves the clients' existing texts, recents and contacts when Android temporarily
+  fails to read them. The next successful sync applies deletions normally (#67, thanks @ashkanRmk).
 
 ### iPhone
 
