@@ -17,6 +17,22 @@
 - A conversation no longer jitters while you type: the text field keeps its own state, so a keystroke no longer
   redraws and measures the whole transcript (#78).
 
+### Call audio
+
+- **Samsung call forwarding** (Android phone › Settings, Samsung phones only, **off by default**; #34, thanks
+  @najjarimehran98): on Samsung phones where none of Android's ways into a call opens (Galaxy A14 / A22 class, #64),
+  the audio helper can use Samsung's own call-forwarding mode as a last resort: the phone's microphone and earpiece
+  leave the bridged call, the client's voice goes in, and the other side's voice comes back through the microphone
+  input, brought to speech level. Only when switched on, only after every usual method failed to open (or first, once
+  it carried a call on this phone; once it failed here it is not tried again until the setting is switched off and on),
+  never on the test line or with a headset. It is switched off at the end of every call, when a headset connects, when
+  the client's voice stops going in for 5 seconds (the call goes on as before), whenever the helper starts, and by the
+  app over adb when a call starts without a helper; the main screen says so when nothing could check it. Only what
+  Tether itself switched on is ever switched off (its marker in `/data/local/tmp`), as with Samsung's other keys.
+- The link log, the self-test (`inject:callfwd`, with the setting on), the problem report and the link status
+  (`helper.method` and `capture` `callfwd`) name the mode. No client change is needed: the iPhone and Tether Client
+  show the new method name as they get it, and `audio.uplink` keeps their microphone on while the mode carries the call.
+
 ## 1.3.3 — 2026-12-01
 
 ### Calls like a SIM's
@@ -57,16 +73,6 @@
   the phone's own microphone carries the call), the Android phone now tells the iPhone and Tether Client not to send
   their microphone (`audio.uplink`, protocol §5). They used to send it anyway and the phone dropped it: half the
   Bluetooth traffic of a call for nothing, and with Bluetooth tethering on the link stalled for seconds (#64).
-- On Samsung phones where none of Android's ways into a call opens (issue #34), the audio helper now
-  uses Samsung's own call-forwarding mode: the phone's microphone and earpiece leave the bridged call, the client's
-  voice goes in, and the other side's voice comes back through the microphone input, raised to speech level. The
-  mode is tried only when every usual method failed to open (or first, once it carried a call on this phone), never on
-  the test line or with a headset. It is switched off at the end of every call, when a headset connects, when the
-  client's voice stops going in for 5 seconds (the call goes on as before), whenever the helper starts, and by the
-  app over adb when a call starts without a helper; the main screen says so when nothing could check it.
-- The link log, the self-test (`inject:callfwd`), the problem report and the link status (`helper.method` and
-  `capture` `callfwd`) name the mode. No client change is needed: the iPhone and the Android client show the new
-  method name as they get it.
 
 ### Link stability
 

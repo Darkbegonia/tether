@@ -208,9 +208,13 @@ object CallAudio {
 
     fun callFwdSet(s: CallForward.Switch, on: Boolean) { runCatching { am.setParameters("${s.key}=$on") } }
 
-    /** Switches the mode on for [callId] (marker first, so a crash still leaves a trace); null when no switch took. */
+    /**
+     * Switches the mode on for [callId] (marker first, so a crash still leaves a trace); null when no switch took. Never
+     * without the marker: a mode on that no marker records could never be switched off again by a starting helper.
+     */
     fun callFwdOn(callId: String): CallForward.Switch? {
         CallFwdMarker.write(CallForward.Marker(CallForward.Switch.FIRST, callId))
+        if (CallFwdMarker.read() == null) { ShellEnv.log("call forwarding not used: its marker could not be written"); return null }
         val s = CallForward.switchOn(::callFwdRead, ::callFwdSet)
         if (s == null) { if (callFwdOff()) CallFwdMarker.clear() } else CallFwdMarker.write(CallForward.Marker(s, callId))
         return s
@@ -218,6 +222,15 @@ object CallAudio {
 
     /** Switches both off; the marker goes only once both read off (else the next start tries again). */
     fun callFwdOff(): Boolean = CallForward.switchOff(::callFwdRead, ::callFwdSet).also { if (it) CallFwdMarker.clear() }
+
+    /**
+     * A starting helper's (and the app's `callfwd off` without a helper's) clean-up: both switches off only when Tether's
+     * marker says Tether switched the mode on; a switch on without it is Samsung's own and is left alone. True when
+     * nothing of Tether's is left on.
+     */
+    fun callFwdOffLeftover(): Boolean =
+        if (!CallForward.isLeftover(CallFwdMarker.read(), resuming = null)) true
+        else callFwdOff().also { ShellEnv.log("call forwarding leftover switched off: $it") }
 
     /** `callfwd` CLI and problem reports: both switches and the marker. */
     fun callFwdState(): JSONObject = JSONObject()
@@ -872,10 +885,7 @@ object CallAudio {
      */
     fun restoreLocalCallAudio() {
         // A call-forwarding mode left on (helper crash, restart) silences every later call on this phone.
-        runCatching {
-            if (CallForward.isLeftover(CallFwdMarker.read(), callFwdRead(CallForward.Switch.FIRST), callFwdRead(CallForward.Switch.SECOND), resuming = null))
-                ShellEnv.log("call forwarding leftover switched off: ${callFwdOff()}")
-        }
+        runCatching { callFwdOffLeftover() }
         if (VendorKeys.pending()) {
             runCatching { restoreKeys(silence).forEach { am.setParameters(it) } }
             VendorKeys.cleared()

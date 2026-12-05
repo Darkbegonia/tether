@@ -40,9 +40,21 @@ class CallForwardMemoryTest {
     }
 
     @Test fun onlyAGoodMemoryStartsWithTheMode() {
-        assertEquals("first", CallForwardMemory.startField(Value.OK))
-        assertNull(CallForwardMemory.startField(Value.FAILED))
-        assertNull(CallForwardMemory.startField(null))
+        assertEquals("first", CallForwardMemory.startField(allowed = true, Value.OK))
+        assertNull("failed here: not tried again until the setting is turned off and on", CallForwardMemory.startField(allowed = true, Value.FAILED))
+        assertEquals("allowed, nothing known: only after every usual way failed", "allow", CallForwardMemory.startField(allowed = true, null))
+    }
+
+    @Test fun neverWithoutTheSetting() {
+        // Off by default: the helper gets no `callFwd` and never reads or writes Samsung's keys (the reference phone).
+        for (v in listOf(null, Value.OK, Value.FAILED)) assertNull("$v", CallForwardMemory.startField(allowed = false, v))
+    }
+
+    @Test fun theAppKnowsWhenTheModeMayBeLeftOn() {
+        assertEquals(true, CallForwardMemory.maybeOn(info("on")))
+        assertEquals(false, CallForwardMemory.maybeOn(info("off", reason = "call-end").put("clean", true)))
+        assertNull("a switch stayed on: keep watching", CallForwardMemory.maybeOn(info("off", reason = "call-end").put("clean", false)))
+        assertEquals("never took: nothing on", false, CallForwardMemory.maybeOn(info("failed")))
     }
 
     @Test fun storedValuesRoundTrip() {

@@ -16,6 +16,11 @@ import kotlin.math.tanh
  *
  * Every decision about the mode lives here, free of Android, so it can be tested on the JVM; [CallAudio] does the I/O.
  * The mode left on would silence every later call on the phone: [switchOff], [isLeftover] and [Marker] exist for that.
+ *
+ * Opt-in (Settings › "Samsung call forwarding", off by default): the app's START says `callFwd` "allow" or "first" only
+ * when the owner turned it on, so a phone whose usual ways work (and every phone whose owner never asked) never has
+ * these keys read or written. Like Samsung's other vendor keys (the `tether-vendor-keys` marker), a switch is only ever
+ * switched off when Tether's own marker says Tether switched it on: Samsung's own features may use the same keys.
  */
 object CallForward {
     enum class Switch(val key: String) {
@@ -51,7 +56,20 @@ object CallForward {
     data class Inputs(
         val manufacturer: String?, val first: State, val second: State, val injectOpened: Boolean,
         val memoryFirst: Boolean, val testLine: Boolean, val headset: Boolean, val bridged: Boolean,
+        /** The owner turned the mode on in Settings (START `callFwd` "allow" or "first"). */
+        val allowed: Boolean = false,
     )
+
+    /** START `callFwd`: "first" (it carried this phone's last bridged call) or "allow" (turned on, usual ways first). */
+    fun allows(startField: String?): Boolean = startField in setOf("allow", "first")
+
+    /**
+     * Whether a call may even read the switches: the owner's opt-in, not given up in this call, not the test line, a
+     * Samsung phone. False on every phone whose owner never turned the setting on, whatever its usual ways do.
+     */
+    fun mayRead(startField: String?, blocked: Boolean, testLine: Boolean, manufacturer: String?): Boolean =
+        allows(startField) && !blocked && !testLine && manufacturer.equals("samsung", ignoreCase = true)
+
 
     enum class Use { FIRST, AFTER, SKIP }
 
@@ -62,6 +80,7 @@ object CallForward {
 
     fun decide(i: Inputs, phase: Decision.Phase, triedFirst: Boolean = false): Decision {
         val skip = when {
+            !i.allowed -> "not turned on in Settings"
             !i.manufacturer.equals("samsung", ignoreCase = true) -> "not a Samsung phone"
             !hasMode(i.first, i.second) -> "the phone does not answer for the mode"
             i.testLine -> "a test line call"
@@ -122,11 +141,13 @@ object CallForward {
         }
     }
 
-    /** a marker or a switch reading on is a leftover, unless the bridged call that switched it on resumes. */
-    fun isLeftover(marker: Marker?, first: State, second: State, resuming: String?): Boolean {
-        val on = first == State.ON || second == State.ON
-        if (marker == null && !on) return false
-        if (resuming != null && marker?.callId == resuming) return false
+    /**
+     * Tether's marker is a leftover (switch both off), unless the bridged call that switched the mode on resumes. A
+     * switch reading on without the marker is not Tether's (Samsung's own call features may use it): never touched.
+     */
+    fun isLeftover(marker: Marker?, resuming: String?): Boolean {
+        if (marker == null) return false
+        if (resuming != null && marker.callId == resuming) return false
         return true
     }
 
@@ -216,10 +237,12 @@ object CallForward {
     class Session(val callId: String, val switch: Switch?, val onAt: Long) {
         @Volatile var offAt = -1L; private set
         @Volatile var offReason: OffReason? = null; private set
+        /** Both switches read off after [off] (false: one stayed on, the marker is kept for the next helper start). */
+        @Volatile var clean = true; private set
         @Volatile var downRmsDb = Double.NaN
         @Volatile var carriedBoth = false
         val on: Boolean get() = switch != null && offAt < 0
-        fun off(reason: OffReason, at: Long) { if (offAt < 0) { offAt = at; offReason = reason } }
+        fun off(reason: OffReason, at: Long, clean: Boolean = true) { if (offAt < 0) { offAt = at; offReason = reason; this.clean = clean } }
 
         /** INFO `callFwd` (contracts/helper-socket.md). */
         fun json(has: Boolean): JSONObject = JSONObject().put("has", has)
@@ -227,7 +250,7 @@ object CallForward {
             .put("state", when { switch == null -> "failed"; offAt >= 0 -> "off"; else -> "on" })
             .put("onAt", onAt)
             .apply {
-                if (offAt >= 0) put("offAt", offAt)
+                if (offAt >= 0) put("offAt", offAt).put("clean", clean)
                 offReason?.let { put("offReason", it.text) }
                 if (!downRmsDb.isNaN()) put("downRmsDb", Math.round(downRmsDb * 10) / 10.0)
             }

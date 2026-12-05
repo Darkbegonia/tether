@@ -54,8 +54,37 @@ class CallForwardTest {
     private fun inputs(
         manufacturer: String = "samsung", first: State = State.OFF, second: State = State.OFF,
         injectOpened: Boolean = false, memoryFirst: Boolean = false, testLine: Boolean = false,
-        headset: Boolean = false, bridged: Boolean = true,
-    ) = Inputs(manufacturer, first, second, injectOpened, memoryFirst, testLine, headset, bridged)
+        headset: Boolean = false, bridged: Boolean = true, allowed: Boolean = true,
+    ) = Inputs(manufacturer, first, second, injectOpened, memoryFirst, testLine, headset, bridged, allowed)
+
+    @Test fun neverWithoutTheOwnersSetting() {
+        // Off by default: a phone whose owner never turned it on (the reference phone) never has the keys written.
+        for (phase in Decision.Phase.entries) {
+            val d = CallForward.decide(inputs(allowed = false, memoryFirst = true), phase)
+            assertEquals(phase.name, Use.SKIP, d.use)
+            assertTrue(d.why, d.why.contains("Settings"))
+        }
+        assertFalse("Inputs default to not allowed", Inputs("samsung", State.OFF, State.OFF, false, false, false, false, true).allowed)
+    }
+
+    @Test fun theStartFieldSaysWhetherItIsAllowed() {
+        assertTrue(CallForward.allows("allow"))
+        assertTrue(CallForward.allows("first"))
+        assertFalse("an app without the setting sends nothing", CallForward.allows(null))
+        assertFalse(CallForward.allows(""))
+        assertFalse(CallForward.allows("never"))
+    }
+
+    @Test fun theSwitchesAreNotEvenReadWithoutTheSetting() {
+        // The reference phone (Samsung, its usual ways work, setting off): the app sends no `callFwd`.
+        assertFalse(CallForward.mayRead(null, blocked = false, testLine = false, manufacturer = "samsung"))
+        assertTrue(CallForward.mayRead("allow", blocked = false, testLine = false, manufacturer = "samsung"))
+        assertTrue(CallForward.mayRead("first", blocked = false, testLine = false, manufacturer = "SAMSUNG"))
+        assertFalse("given up in this call", CallForward.mayRead("first", blocked = true, testLine = false, manufacturer = "samsung"))
+        assertFalse("the test line", CallForward.mayRead("allow", blocked = false, testLine = true, manufacturer = "samsung"))
+        assertFalse("other makers", CallForward.mayRead("allow", blocked = false, testLine = false, manufacturer = "Xiaomi"))
+        assertFalse(CallForward.mayRead("allow", blocked = false, testLine = false, manufacturer = null))
+    }
 
     @Test fun afterTheUsualWaysFailTheModeIsUsed() {
         assertEquals(Use.AFTER, CallForward.decide(inputs(), Decision.Phase.AFTER).use)
@@ -156,12 +185,13 @@ class CallForwardTest {
     // ---------------------------------------------------------------- leftovers on start
 
     @Test fun aLeftoverIsSwitchedOffUnlessItsCallResumes() {
-        assertTrue("a marker from a crashed helper", CallForward.isLeftover(CallForward.Marker(Switch.FIRST, "7"), State.OFF, State.OFF, resuming = null))
-        assertTrue("a switch left on without a marker", CallForward.isLeftover(null, State.ON, State.OFF, resuming = null))
-        assertTrue(CallForward.isLeftover(null, State.ABSENT, State.ON, resuming = null))
-        assertFalse("the same bridged call starting again keeps it", CallForward.isLeftover(CallForward.Marker(Switch.FIRST, "7"), State.ON, State.OFF, resuming = "7"))
-        assertTrue("another call does not", CallForward.isLeftover(CallForward.Marker(Switch.FIRST, "7"), State.ON, State.OFF, resuming = "8"))
-        assertFalse(CallForward.isLeftover(null, State.OFF, State.ABSENT, resuming = null))
+        assertTrue("a marker from a crashed helper", CallForward.isLeftover(CallForward.Marker(Switch.FIRST, "7"), resuming = null))
+        assertTrue("an unreadable marker is still Tether's", CallForward.isLeftover(CallForward.Marker(null, null), resuming = null))
+        assertFalse("the same bridged call starting again keeps it", CallForward.isLeftover(CallForward.Marker(Switch.FIRST, "7"), resuming = "7"))
+        assertTrue("another call does not", CallForward.isLeftover(CallForward.Marker(Switch.FIRST, "7"), resuming = "8"))
+        // A switch on without Tether's marker is Samsung's own (its own call features may use it): never switched off,
+        // as with the other vendor keys (tether-vendor-keys).
+        assertFalse(CallForward.isLeftover(null, resuming = null))
     }
 
     @Test fun theMarkerRoundTrips() {
@@ -312,6 +342,10 @@ class CallForwardTest {
         assertEquals(-26.0, j.getDouble("downRmsDb"), 0.0)
         assertTrue(j.getBoolean("carriedBoth"))
         assertFalse("the call id stays inside the helper", j.has("callId"))
+        assertTrue("both switches read off", j.getBoolean("clean"))
+        val stuck = CallForward.Session(callId = "5", switch = Switch.SECOND, onAt = 1).apply { off(OffReason.HEADSET, at = 2, clean = false) }
+        assertFalse("a switch stayed on: the app keeps watching for it", stuck.json(has = true).getBoolean("clean"))
+        assertFalse("still on: no clean field yet", CallForward.Session("6", Switch.FIRST, 1).json(has = true).has("clean"))
         val failed = CallForward.Session(callId = "4", switch = null, onAt = 5).json(has = true)
         assertEquals("failed", failed.getString("state"))
         assertTrue(failed.isNull("switch"))

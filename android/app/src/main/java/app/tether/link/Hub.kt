@@ -58,6 +58,10 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         /** "This phone's microphone during bridged calls": MicPath.Setting auto (default) | mute | open (issue #2). */
         const val PREF_MIC = "phone_mic"
         const val PREF_CALL_SCREEN = "call_screen_bridged"
+        /** Settings › "Samsung call forwarding" (issue #34, off by default): the helper may use Samsung's call-forwarding mode. */
+        const val PREF_CALL_FWD = "call_fwd_allowed"
+        /** The helper said the call-forwarding mode went on and has not yet said it is off again (survives app restarts). */
+        const val PREF_CALL_FWD_MAYBE_ON = "call_fwd_maybe_on"
         const val PREF_SAVED_VOLUME = "call_volume_before_bridge"
         /** Debug flag (adb): validate send/dial/add without touching the radio or the provider. */
         @Volatile var dryRun = false
@@ -158,7 +162,11 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         if (!started.compareAndSet(false, true)) return
         extensions.start()
         helper.listen()
-        helper.onChange = { refresh(); bg { pushStatus() } }
+        helper.onChange = {
+            // A starting helper switched off any call-forwarding mode Tether left on: nothing left to watch for.
+            if (helper.hello?.optBoolean("callFwdLeft", true) == false) audio.callFwdCleared()
+            refresh(); bg { pushStatus() }
+        }
         helper.onInfo = { audio.onHelperInfo(it) }
         helper.onCallFwd = { audio.onHelperCallFwd(it) }
         helper.onUplink = { audio.onHelperUplink(it) }
@@ -960,7 +968,8 @@ class Hub(private val app: TetherApp) : ConnectionListener {
                 val path = audio.pathRow()
                 audio.pause()
                 try {
-                    val r = helper.request("selftest", 50) ?: JSONObject().put("methods", JSONArray())
+                    val r = helper.request("selftest", 50, JSONObject().put("callFwd", audio.callFwdAllowed && !audio.onlyTestLine()))
+                        ?: JSONObject().put("methods", JSONArray())
                     val chosen = r.optString("chosen").takeIf { it.isNotEmpty() }
                     // The redirect modes' answers (MicPath), remembered for this phone model like the in-call check's.
                     if (!audio.onlyTestLine()) MicPath.memoryOf(r.optJSONObject("redirect")).forEach { (mode, v) -> audio.rememberRedirect(mode, v, "self-test") }
@@ -1134,6 +1143,18 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         private val callFwdKey get() = CallForwardMemory.key(android.os.Build.MODEL)
         /** What this phone model remembers of Samsung's call-forwarding mode. */
         fun callFwdMemory(): CallForwardMemory.Value? = CallForwardMemory.Value.of(app.prefs.getString(callFwdKey, null))
+        /** Settings › "Samsung call forwarding": off by default, never used without it. */
+        val callFwdAllowed: Boolean get() = app.prefs.getBoolean(PREF_CALL_FWD, false)
+        /** Turns the mode on or off for bridged calls; either way what it did on this phone is forgotten, so it is tried anew. */
+        fun setCallFwdAllowed(on: Boolean) {
+            app.prefs.edit().putBoolean(PREF_CALL_FWD, on).remove(callFwdKey).apply()
+            LinkLog.add("call audio: Samsung call forwarding " + if (on) "allowed when no other way into the call opens" else "turned off")
+        }
+        /** Nothing of the mode is left on (the helper or the app checked it off). */
+        fun callFwdCleared() {
+            if (app.prefs.getBoolean(PREF_CALL_FWD_MAYBE_ON, false)) app.prefs.edit().putBoolean(PREF_CALL_FWD_MAYBE_ON, false).apply()
+            callFwdNotice = false
+        }
         /** The current or last bridged call ran on the test line: what the mode did there is never remembered. */
         @Volatile private var startedTest = false
         /** The mode may be left on and neither the helper nor adb can switch it off: the main screen says so. */
@@ -1142,6 +1163,11 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         /** The helper's `callFwd` report: into the link log, and what a real call showed into the memory. */
         fun onHelperCallFwd(f: JSONObject) {
             LinkLog.add(CallAudioReport.callFwdLine(f))
+            when (CallForwardMemory.maybeOn(f)) {
+                true -> app.prefs.edit().putBoolean(PREF_CALL_FWD_MAYBE_ON, true).apply()
+                false -> callFwdCleared()
+                null -> {}
+            }
             if (f.optString("state") == "on") { callFwdNotice = false; return }
             val v = CallForwardMemory.after(f, startedTest) ?: return
             if (callFwdMemory() == v) return
@@ -1163,12 +1189,14 @@ class Hub(private val app: TetherApp) : ConnectionListener {
             if (now - callFwdRestoreAt < 30_000) return
             callFwdRestoreAt = now
             val adbReady = Adb.hasSecureSettings(app) && (app.prefs.getBoolean("adb_paired", false) || app.prefs.getBoolean(Adb.PREF_LEGACY, false))
-            when (CallForwardMemory.restoreAction(helper.connected, ownCall = true, usedHere = callFwdMemory() != null || helper.lastCallFwd != null, adbReady = adbReady)) {
+            // Only where the mode may still be on: the helper said it went on and never that it went off cleanly.
+            val maybeOn = app.prefs.getBoolean(PREF_CALL_FWD_MAYBE_ON, false)
+            when (CallForwardMemory.restoreAction(helper.connected, ownCall = true, usedHere = maybeOn, adbReady = adbReady)) {
                 CallForwardMemory.Restore.NONE -> {}
                 CallForwardMemory.Restore.NOTICE -> callFwdNotice = true
                 CallForwardMemory.Restore.ADB -> Thread({
                     val err = helper.callFwdOffWithoutHelper()
-                    if (err == null) { callFwdNotice = false; LinkLog.add("call audio: call forwarding checked off without the helper") }
+                    if (err == null) { callFwdCleared(); LinkLog.add("call audio: call forwarding checked off without the helper") }
                     else { callFwdNotice = true; LinkLog.add("call audio: call forwarding could not be checked off without the helper: $err") }
                 }, "callfwd-restore").apply { isDaemon = true; start() }
             }
@@ -1379,7 +1407,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
                 micMute = LocalMutes.wantMicMute(micSetting, mem), micCheck = LocalMutes.wantCheck(mem),
                 redirect = if (test) JSONObject() else MicPath.memoryJson(redirectMemory()),
                 muteMemory = if (test) null else mem?.wire, active = sentActive,
-                callFwd = if (test) null else CallForwardMemory.startField(callFwdMemory()))
+                callFwd = if (test) null else CallForwardMemory.startField(callFwdAllowed, callFwdMemory()))
         }
 
         /** Tells the helper when the bridged call becomes active (dialing → connected, hold → unhold) or stops being so. */

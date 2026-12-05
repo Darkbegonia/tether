@@ -315,5 +315,7 @@
     <!-- Samsung's call-forwarding mode. -->
     <string name="ui_callfwd_title">Bu telefonun kendi aramalarında ses olmayabilir</string>
     <string name="ui_callfwd_body">Tether, Samsung\'un arama yönlendirme modunun kapalı olduğunu denetleyemedi; bu telefondaki aramalarda ses olmayabilir. Ses yardımcısı başlayıp modu kapatsın diye bir süre Wi-Fi\'a bağlanın veya telefonu yeniden başlatın.</string>
+    <string name="ui_callfwd_switch">Samsung arama yönlendirme (son çare)</string>
+    <string name="ui_callfwd_switch_sub">Varsayılan olarak kapalı. Köprülenen bir aramaya başka hiçbir yolun çalışmadığı Samsung telefonlar için: Tether arama boyunca Samsung\'un arama yönlendirme modunu açar ve ardından her zaman kapatır. Bu telefondaki aramaların sesi kaybolursa telefonu yeniden başlatın.</string>
     <string name="mic_callfwd_note">Bu telefonda Tether, Samsung\'un arama yönlendirme modunu kullanır: burada ne seçerseniz seçin, bu mod köprülenen bir aramada bu telefonun mikrofonunu ve kulaklığını her zaman aramadan çıkarır.</string>
 </resources>

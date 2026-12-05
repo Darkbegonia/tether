@@ -49,8 +49,13 @@ object HelperMain {
                         println("$k -> '${ShellEnv.audioManager.getParameters(k)}'")
                     }
                 }
-                "callfwd" -> { // callfwd [off] : Samsung's call-forwarding mode; the app runs `callfwd off` when no helper runs
-                    if (args.getOrNull(1) == "off") println("off: ${CallAudio.callFwdOff()}")
+                // callfwd [off [force]] : Samsung's call-forwarding mode; the app runs `callfwd off` when no helper runs. `off`
+                // switches only what Tether's marker says Tether switched on; `off force` both switches whatever they read.
+                "callfwd" -> {
+                    when {
+                        args.getOrNull(1) == "off" && args.getOrNull(2) == "force" -> println("off: ${CallAudio.callFwdOff()}")
+                        args.getOrNull(1) == "off" -> println("off: ${CallAudio.callFwdOffLeftover()}")
+                    }
                     println(CallAudio.callFwdState().toString())
                 }
                 "mode" -> mode(args.getOrNull(1)?.toInt(), args.getOrNull(2)?.toLong() ?: 1000)
@@ -199,6 +204,8 @@ object HelperMain {
         @Volatile private var fwdHas = false
         /** START `callFwd: "first"`: the app remembers the mode carried this phone's last bridged call. */
         @Volatile private var callFwdFirst = false
+        /** START `callFwd` "allow" or "first": the owner turned the mode on (Settings); without it nothing of it is read or written. */
+        @Volatile private var callFwdAllowed = false
         /** START `noCallFwd`: this call already fell back from the mode: never again in it. */
         @Volatile private var callFwdBlocked = false
         /** This call's START, to open its paths again without the mode after a fall-back. */
@@ -273,7 +280,9 @@ object HelperMain {
             withAudio { current?.let { old -> if (old !== s) runCatching { old.close() } }; current = s; stop(); out = o }
             send(F.HELLO, JSONObject().put("pid", android.os.Process.myPid()).put("uid", android.os.Process.myUid())
                 .put("sdk", android.os.Build.VERSION.SDK_INT).put("version", VERSION)
-                .put("apk", System.getProperty("java.class.path") ?: "").toString().toByteArray())
+                .put("apk", System.getProperty("java.class.path") ?: "")
+                // Tether's call-forwarding marker is still there (a switch stayed on): the app keeps watching for it.
+                .put("callFwdLeft", CallAudio.CallFwdMarker.read() != null).toString().toByteArray())
             while (true) {
                 val (type, payload) = Frames.read(input) ?: return false
                 when (type) {
@@ -346,6 +355,7 @@ object HelperMain {
             startId = cfg.opt("id") ?: JSONObject.NULL
             lastStart = JSONObject(cfg.toString())
             callFwdFirst = cfg.optString("callFwd") == "first"
+            callFwdAllowed = CallForward.allows(cfg.optString("callFwd"))
             callFwdBlocked = cfg.optBoolean("noCallFwd")
             callActive = cfg.optBoolean("active", true)
             activeSinceMs = if (callActive) System.currentTimeMillis() else -1
@@ -383,11 +393,13 @@ object HelperMain {
                 val errs = ArrayList<String>()
                 // Samsung's call-forwarding mode (CallForward): first when this phone remembers it worked, else only
                 // when every usual inject method failed to open, never on the test line.
-                fwdHas = CallForward.hasMode(CallAudio.callFwdRead(CallForward.Switch.FIRST), CallAudio.callFwdRead(CallForward.Switch.SECOND))
+                // Opt-in: without it (and on other makers, and on the test line) the switches are not even read.
+                val fwdMayUse = CallForward.mayRead(lastStart?.optString("callFwd"), callFwdBlocked, testLine, android.os.Build.MANUFACTURER)
+                fwdHas = fwdMayUse && CallForward.hasMode(CallAudio.callFwdRead(CallForward.Switch.FIRST), CallAudio.callFwdRead(CallForward.Switch.SECOND))
                 val fwdInputs = {
                     CallForward.Inputs(android.os.Build.MANUFACTURER, CallAudio.callFwdRead(CallForward.Switch.FIRST),
                         CallAudio.callFwdRead(CallForward.Switch.SECOND), injectOpened = false, memoryFirst = callFwdFirst,
-                        testLine = testLine, headset = CallAudio.headsetConnected(), bridged = true)
+                        testLine = testLine, headset = CallAudio.headsetConnected(), bridged = true, allowed = callFwdAllowed)
                 }
                 var fwdWhy: String? = null
                 var fwdPaths: Pair<Capture, Inject>? = null
@@ -465,7 +477,7 @@ object HelperMain {
             if (!f.on) return
             f.downRmsDb = CallAudio.CallFwdLevel.db()
             val clean = CallAudio.callFwdOff()
-            f.off(reason, System.currentTimeMillis())
+            f.off(reason, System.currentTimeMillis(), clean)
             ShellEnv.log("call forwarding off (${reason.text}): " + if (clean) "both switches off" else "a switch stayed on, marker kept for the next start")
         }
 
@@ -1012,7 +1024,7 @@ object HelperMain {
         }
 
         /**
-         * SELFTEST `{methods?, micMute?, redirect?}`: with micMute the vendor's mic key is on during the test (the app
+         * SELFTEST `{methods?, micMute?, redirect?, callFwd?}`: with micMute the vendor's mic key is on during the test (the app
          * mutes Telecom); without it the redirect modes are tested too (unless `redirect` is false).
          */
         private fun selfTest(req: JSONObject): JSONObject {
@@ -1022,8 +1034,9 @@ object HelperMain {
             val errs = JSONArray()
             if (mic) CallAudio.vendorMicMute(true, errs)
             val r = try { CallAudio.selfTest(methods = methods, captures = !mic) } finally { if (mic) CallAudio.vendorMicMute(false, errs) }
-            // Samsung's call-forwarding mode: its own row, never on the test line; the mode ends off.
-            if (!mic && !testLine) runCatching { CallAudio.callFwdSelfTest() }.getOrNull()?.let { r.getJSONArray("methods").put(it) }
+            // Samsung's call-forwarding mode: its own row, only when the owner turned the mode on (`callFwd`), never on
+            // the test line; the mode ends off.
+            if (!mic && !testLine && req.optBoolean("callFwd")) runCatching { CallAudio.callFwdSelfTest() }.getOrNull()?.let { r.getJSONArray("methods").put(it) }
             // The redirect modes (MicPath): which one takes this phone's mic out of the call without silencing anything.
             if (!mic && req.optBoolean("redirect", true)) {
                 val red = runCatching { CallAudio.redirectSelfTest() }.getOrElse { JSONObject().put("methods", JSONArray().put(JSONObject().put("name", "mic:redirect").put("ok", false).put("note", CallAudio.describe(it)))) }

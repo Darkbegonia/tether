@@ -14,8 +14,28 @@ object CallForwardMemory {
 
     fun key(model: String): String = "call_fwd:$model"
 
-    /** START `callFwd`: "first" when the mode carried this phone's last bridged call, else nothing (the usual order). */
-    fun startField(v: Value?): String? = if (v == Value.OK) "first" else null
+    /**
+     * START `callFwd`: nothing unless the owner turned the mode on in Settings ([allowed]); then "first" when it carried
+     * this phone's last bridged call, nothing when it failed here (turning the setting off and on tries it again), else
+     * "allow" (only when every usual inject method failed to open).
+     */
+    fun startField(allowed: Boolean, v: Value?): String? = when {
+        !allowed -> null
+        v == Value.OK -> "first"
+        v == Value.FAILED -> null
+        else -> "allow"
+    }
+
+    /**
+     * Whether the mode may be left on after a `callFwd` report: true once it went on, false once it went off with both
+     * switches reading off (or never took), null when this report says nothing new (off with a switch still on).
+     */
+    fun maybeOn(info: JSONObject): Boolean? = when (info.optString("state")) {
+        "on" -> true
+        "failed" -> false
+        "off" -> if (info.optBoolean("clean", true)) false else null
+        else -> null
+    }
 
     /**
      * The memory after a call, from the helper's `callFwd` INFO at its end; null leaves it as it is (a short call, a
