@@ -8,6 +8,11 @@
   and a client (iPhone, Tether Client) is linked: only its notification, with Answer and Decline, shows (#59, #75).
   A call you answer or dial on the Android phone still shows its screen.
 
+### iPhone
+
+- A conversation no longer jitters while you type: the text field keeps its own state, so a keystroke no longer
+  redraws and measures the whole transcript (#78).
+
 ## 1.3.3 — 2026-12-01
 
 ### Calls like a SIM's
