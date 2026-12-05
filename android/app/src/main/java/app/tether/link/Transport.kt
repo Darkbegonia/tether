@@ -2,6 +2,7 @@ package app.tether.link
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCharacteristic
 import android.bluetooth.BluetoothGattServer
 import android.bluetooth.BluetoothSocket
@@ -104,6 +105,7 @@ class GattTransport internal constructor(
 
     private enum class Notification { DATA, WAKE }
     private var pending: Notification? = null
+    private var pendingAt = 0L
 
     @Synchronized fun notificationSent(status: Int) {
         val completed = pending
@@ -111,11 +113,22 @@ class GattTransport internal constructor(
         if (completed == Notification.DATA) sent.offer(status)
     }
 
+    /** A wake whose completion never came must not hold the slot: data and every later wake would wait for it. */
+    private fun clearStaleWake() {
+        if (pending == Notification.WAKE &&
+            System.nanoTime() - pendingAt > TimeUnit.MILLISECONDS.toNanos(notificationTimeoutMs)) {
+            Log.w(TAG, "gatt wake completion missing; slot freed")
+            pending = null
+        }
+    }
+
     /** TX and wake share Android's completion callback. An in-flight TX notification can already wake the peer. */
     @Synchronized fun wake(notifyWake: () -> Int): String {
         if (isClosed) return "GATT pipe closed"
+        clearStaleWake()
         if (pending != null) return "GATT notification in flight"
         pending = Notification.WAKE
+        pendingAt = System.nanoTime()
         var accepted = false
         try {
             accepted = notifyWake() == GattCompat.SUCCESS
@@ -128,8 +141,10 @@ class GattTransport internal constructor(
 
     @Synchronized private fun startNotification(bytes: ByteArray): Boolean {
         if (isClosed) throw IOException("closed")
+        clearStaleWake()
         if (pending != null) return false
         pending = Notification.DATA
+        pendingAt = System.nanoTime()
         try {
             if (notify(bytes) == GattCompat.SUCCESS) return true
         } catch (e: RuntimeException) {
@@ -150,11 +165,19 @@ class GattTransport internal constructor(
                 Thread.sleep(10)
             }
             val status = sent.poll(notificationTimeoutMs, TimeUnit.MILLISECONDS)
-                ?: throw IOException("GATT notification timed out")
             if (isClosed) throw IOException("closed")
-            if (status != GattCompat.SUCCESS) throw IOException("GATT notification failed (status $status)")
+            if (status == null) {
+                // Android took the chunk but never confirmed it: go on, as this pipe always did (ending the session for a lost
+                // callback costs a reconnect and a sync). A stack that is really stuck refuses the next chunk above.
+                Log.w(TAG, "gatt notify ack timeout")
+                missedCompletion()
+                continue
+            }
+            if (status !in DELIVERED) throw IOException("GATT notification failed (status $status)")
         }
     }
+
+    @Synchronized private fun missedCompletion() { if (pending == Notification.DATA) pending = null }
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
@@ -163,6 +186,11 @@ class GattTransport internal constructor(
     }
 
     companion object {
+        const val TAG = "Tether"
+        /** onNotificationSent statuses that mean the chunk went out: Android's GATT server reports
+         *  GATT_CONNECTION_CONGESTED for a notification it did queue while the LE link's L2CAP channel is congested
+         *  (a busy sync), so that one must not end the session. */
+        private val DELIVERED = setOf(GattCompat.SUCCESS, BluetoothGatt.GATT_CONNECTION_CONGESTED)
         /** The longest attribute value ATT allows (Core spec Vol 3 Part F 3.2.9); Android throws above it. */
         const val MAX_ATTRIBUTE = 512
         /** [bytes] cut into notification-sized pieces (MTU - 3, at least 20, at most [MAX_ATTRIBUTE]), in order. */

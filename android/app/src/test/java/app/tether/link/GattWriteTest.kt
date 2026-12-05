@@ -11,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GattWriteTest {
@@ -80,11 +81,62 @@ class GattWriteTest {
         }
     }
 
-    @Test fun aMissingCompletionStopsTheWrite() {
-        val pipe = GattTransport("test", { GattCompat.SUCCESS }, notificationTimeoutMs = 30)
+    @Test fun aMissingCompletionIsSkippedAndTheRecordGoesOn() {
+        // A lost onNotificationSent must not end the session (a reconnect and a sync): the next chunk goes out.
+        val chunks = LinkedBlockingQueue<ByteArray>()
+        val pipe = GattTransport("test", { bytes -> chunks.add(bytes); GattCompat.SUCCESS }, notificationTimeoutMs = 30)
+        val record = ByteArray(40) { it.toByte() }
         try {
-            assertEquals("GATT notification timed out",
-                assertThrows(IOException::class.java) { pipe.write(byteArrayOf(1)) }.message)
+            pipe.write(record)
+            assertArrayEquals(record.copyOfRange(0, 20), chunks.poll())
+            assertArrayEquals(record.copyOfRange(20, 40), chunks.poll())
+            assertFalse(pipe.isClosed)
+        } finally {
+            pipe.close()
+        }
+    }
+
+    @Test fun aCongestedCompletionCountsAsSent() {
+        // Android reports GATT_CONNECTION_CONGESTED for a notification it queued on a congested link (a busy sync).
+        val chunks = LinkedBlockingQueue<ByteArray>()
+        val pipe = GattTransport("test", { bytes -> chunks.add(bytes); GattCompat.SUCCESS })
+        val worker = Executors.newSingleThreadExecutor()
+        try {
+            val write = worker.submit { pipe.write(ByteArray(40)) }
+            assertArrayEquals(ByteArray(20), chunks.poll(1, TimeUnit.SECONDS))
+            pipe.notificationSent(android.bluetooth.BluetoothGatt.GATT_CONNECTION_CONGESTED)
+            assertArrayEquals(ByteArray(20), chunks.poll(1, TimeUnit.SECONDS))
+            pipe.notificationSent(GattCompat.SUCCESS)
+            write.get(1, TimeUnit.SECONDS)
+            assertFalse(pipe.isClosed)
+        } finally {
+            pipe.close()
+            worker.shutdownNow()
+        }
+    }
+
+    @Test fun aWakeWithoutCompletionDoesNotBlockDataOrLaterWakes() {
+        val chunks = LinkedBlockingQueue<ByteArray>()
+        val pipe = GattTransport("test", { bytes -> chunks.add(bytes); GattCompat.SUCCESS }, notificationTimeoutMs = 30)
+        try {
+            assertEquals("sent", pipe.wake { GattCompat.SUCCESS })
+            Thread.sleep(50)   // its completion never comes
+            assertEquals("sent", pipe.wake { GattCompat.SUCCESS })
+            pipe.write(byteArrayOf(7))   // waits out the second wake, then goes (its own completion is skipped too)
+            assertArrayEquals(byteArrayOf(7), chunks.poll())
+            assertFalse(pipe.isClosed)
+        } finally {
+            pipe.close()
+        }
+    }
+
+    @Test fun aNotificationAndroidRefusesEndsTheWriteAndFreesTheSlot() {
+        // 2026-11-30: a 514-byte chunk threw on the writer thread and took the app down; now only this link ends.
+        val pipe = GattTransport("test", { throw IllegalArgumentException("longer than max length") })
+        try {
+            val e = assertThrows(IOException::class.java) { pipe.write(byteArrayOf(1)) }
+            assertTrue(e.message!!.startsWith("Android refused a 1-byte GATT notification"))
+            assertEquals("sent", pipe.wake { GattCompat.SUCCESS })
         } finally {
             pipe.close()
         }
