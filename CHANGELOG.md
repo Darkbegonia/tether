@@ -48,6 +48,13 @@
 - One-time codes on both apps: "OTP:482913" (no space after the colon) is found, and an English keyword inside another
   word ("pin" in "shipping", "code" in "postcode") or a number after a "+" or a currency sign no longer counts as a code.
 
+### The iPhone app's look on iOS 26 and 27
+
+- The iPhone app is built with the newest Xcode and iOS SDK (it was the iOS 18 SDK: an app linked against an older SDK
+  keeps that SDK's look on newer systems). On iOS 26 and 27 it now has the system's current look (the floating tab bar,
+  the glass buttons); iOS 16 to 25 look as before. It is still one IPA for iOS 16 and later. CI builds the app with the
+  runner's default Xcode and with the newest one, and the release fails if the IPA's SDK is older than iOS 26 (#73, thanks @ppouria).
+
 ## 1.3.3 — 2026-12-01
 
 ### Calls like a SIM's
