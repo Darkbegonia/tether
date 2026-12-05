@@ -34,6 +34,7 @@
   show the new method name as they get it, and `audio.uplink` keeps their microphone on while the mode carries the call.
 
 ### Calls
+
 - **Link › Test your first call** on iPhone and Android Client shows the current call setup and guides you through
   checking locked-screen ringing and audio in each direction. Confirmed checks stay on the client for the current pairing;
   thanks @ashkanRmk.
