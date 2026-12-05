@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.3.4 — 2026-12-05
+
 ### Android phone
 
 - "Show the call screen on this phone" switched off now also keeps the Android phone's screen off while a call rings
