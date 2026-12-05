@@ -9,6 +9,8 @@
   A call you answer or dial on the Android phone still shows its screen.
 - Sync on the SIM phone preserves the clients' existing texts, recents and contacts when Android temporarily
   fails to read them. The next successful sync applies deletions normally (#67, thanks @ashkanRmk).
+- On the GATT fallback link, the SIM phone sends smaller sync pages and briefly defers bulk sync at call setup.
+  Ringing and call audio can go ahead as soon as the current record finishes (#69, thanks @ashkanRmk).
 
 ### iPhone
 
