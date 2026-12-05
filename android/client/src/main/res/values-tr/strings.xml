@@ -49,6 +49,7 @@
     <string name="clear_recents_confirm">Android telefondaki tüm son aramalar temizlensin mi?</string>
     <string name="clients">Cihazlar: %1$s</string>
     <string name="copy">Kopyala</string>
+    <string name="copy_code">Kodu kopyala</string>
     <string name="copy_number">Numarayı kopyala</string>
     <string name="data_sim">Mobil veri SIM\'i</string>
     <string name="decline">Reddet</string>

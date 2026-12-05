@@ -33,10 +33,14 @@
   (`helper.method` and `capture` `callfwd`) name the mode. No client change is needed: the iPhone and Tether Client
   show the new method name as they get it, and `audio.uplink` keeps their microphone on while the mode carries the call.
 
-### Tether Client
+### Messages
 
-- Tether Client for Android detects one-time verification codes in incoming SMS. Tap **Copy code** in a conversation
-  or from its notification to copy just the digits, including codes written with Persian or Arabic-Indic digits.
+- Tether Client for Android detects one-time verification codes in incoming SMS (#51). Tap **Copy code** in a
+  conversation or from its notification to copy just the digits, including codes written with Persian or Arabic-Indic
+  digits; Android 13+ hides the copied code in its clipboard preview. It finds the same code as the iPhone (one set of
+  examples in `protocol/vectors.json` holds both); thanks @ashkanRmk.
+- One-time codes on both apps: "OTP:482913" (no space after the colon) is found, and an English keyword inside another
+  word ("pin" in "shipping", "code" in "postcode") or a number after a "+" or a currency sign no longer counts as a code.
 
 ## 1.3.3 — 2026-12-01
 
