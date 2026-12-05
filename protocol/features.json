@@ -487,6 +487,15 @@
       ]
     },
     {
+      "id": "first-call-guide",
+      "area": "diagnostics",
+      "tests": [
+        {"file": "ios/TetherUITests/LinkUITests.swift", "tests": ["testFirstCallRecordsOnlyTheChecksYouConfirm", "testFirstCallExplainsMissingWiFiInPersian"]},
+        {"file": "ios/TetherTests/SnapshotStoreTests.swift", "tests": ["testFullSnapshotSaveAndLoad"]},
+        {"file": "android/client/src/test/java/app/tether/client/screens/MainScreenTest.kt", "tests": ["firstCallKeepsOnlyConfirmedChecksForThisPairing"]}
+      ]
+    },
+    {
       "id": "updates-and-translations",
       "area": "app",
       "tests": [

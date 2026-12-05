@@ -322,3 +322,25 @@
 "Imported: %lld" = "İçe aktarılan: %lld";
 "Not saved: %lld" = "Kaydedilmeyen: %lld";
 "Importing %lld of %lld…" = "%lld / %lld içe aktarılıyor…";
+
+/* Guided first call */
+"Test your first call" = "İlk aramanızı test edin";
+"Call setup" = "Arama kurulumu";
+"Reconnect to the SIM phone to check call setup." = "Arama kurulumunu kontrol etmek için SIM telefonuna yeniden bağlanın.";
+"Waiting for call setup from the SIM phone." = "SIM telefonundan arama kurulumu bekleniyor.";
+"Set Tether as the default phone app on the SIM phone before testing." = "Test etmeden önce Tether'i SIM telefonunda varsayılan telefon uygulaması yapın.";
+"You can control calls here. Call audio stays on the SIM phone." = "Aramaları buradan yönetebilirsiniz. Arama sesi SIM telefonunda kalır.";
+"Connect the SIM phone to Wi-Fi to start the audio helper." = "Ses yardımcısını başlatmak için SIM telefonunu Wi-Fi'a bağlayın.";
+"Start the audio helper on the SIM phone to test call audio here." = "Arama sesini burada test etmek için SIM telefonunda ses yardımcısını başlatın.";
+"Allow microphone access on this device to test whether the caller can hear you." = "Arayanın sizi duyup duymadığını test etmek için bu cihazda mikrofon erişimine izin verin.";
+"The audio helper is running. Try a call to check audio in both directions." = "Ses yardımcısı çalışıyor. Sesi iki yönde de kontrol etmek için bir arama deneyin.";
+"Ask someone you know to call the SIM number while this device is locked. Answer here when it rings." = "Bu cihaz kilitliyken tanıdığınız birinden SIM numarasını aramasını isteyin. Çaldığında buradan cevaplayın.";
+"Keep the SIM phone within Bluetooth range but far enough away that its microphone cannot pick up your voice. Confirm that you can hear each other on this device." = "SIM telefonunu Bluetooth menzilinde ama mikrofonunun sesinizi alamayacağı kadar uzakta tutun. Bu cihazda birbirinizi duyduğunuzu doğrulayın.";
+"If either direction fails, use Run call-audio self-test in Link during a call to see which audio paths are available." = "Yönlerden biri çalışmazsa, hangi ses yollarının kullanılabildiğini görmek için arama sırasında Bağlantı'daki Arama sesi öz testini çalıştır'ı kullanın.";
+"Your results" = "Sonuçlarınız";
+"This device rang while locked" = "Bu cihaz kilitliyken çaldı";
+"I heard the caller on this device" = "Arayanı bu cihazda duydum";
+"The caller heard me through this device" = "Arayan beni bu cihaz üzerinden duydu";
+"Locked-screen ringing and two-way audio confirmed in your test." = "Testinizde kilitli ekranda çalma ve iki yönlü ses doğrulandı.";
+"Mark each check that worked in your call." = "Aramanızda çalışan her maddeyi işaretleyin.";
+"Clear test results" = "Test sonuçlarını temizle";
