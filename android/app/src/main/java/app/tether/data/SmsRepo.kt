@@ -2,6 +2,7 @@ package app.tether.data
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
+import android.content.ContentValues
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -17,7 +18,7 @@ import android.util.Log
 import app.tether.TetherApp
 import app.tether.core.Sms
 
-/** Reads the SMS provider (read-only) and sends through SmsManager. */
+/** Reads and writes the SMS provider when default, and sends through SmsManager. */
 class SmsRepo(private val ctx: Context) {
     private val uri: Uri = Telephony.Sms.CONTENT_URI
     private val prefs = ctx.getSharedPreferences("sms", Context.MODE_PRIVATE)
@@ -90,6 +91,31 @@ class SmsRepo(private val ctx: Context) {
             if (s.id > lastPushed) lastPushed = s.id
         }
     }
+
+    /** Stores the protected SMS_DELIVER broadcast; the default SMS app owns this provider write. */
+    fun insertIncoming(intent: Intent): Long? = try {
+        val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent)
+        val first = parts.firstOrNull() ?: return null
+        val address = first.originatingAddress?.takeIf { it.isNotBlank() } ?: return null
+        val body = parts.joinToString(separator = "") { it.messageBody.orEmpty() }
+        val threadId = Telephony.Threads.getOrCreateThreadId(ctx, address)
+        val values = ContentValues().apply {
+            put("address", address)
+            put("body", body)
+            put("date", parts.minOfOrNull { it.timestampMillis } ?: System.currentTimeMillis())
+            put("type", Telephony.Sms.MESSAGE_TYPE_INBOX)
+            put("thread_id", threadId)
+            put("read", 0)
+            put("seen", 0)
+            val sub = intent.getIntExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX, SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+            if (sub != SubscriptionManager.INVALID_SUBSCRIPTION_ID) put("sub_id", sub)
+        }
+        ctx.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)?.lastPathSegment?.toLongOrNull()
+    } catch (t: Throwable) {
+        Log.e(TAG, "could not store delivered SMS", t)
+        null
+    }
+
 
     /**
      * Marks the incoming messages of [thread] up to id [upTo] as read (and seen), as if the user had opened
@@ -204,6 +230,20 @@ class SmsRepo(private val ctx: Context) {
         }
         return try {
             mgr.sendMultipartTextMessage(to, null, parts, sent, delivered)
+            // A default SMS app, unlike a secondary SMS app, must write its own outgoing provider row.
+            if (Telephony.Sms.getDefaultSmsPackage(ctx) == ctx.packageName) runCatching {
+                val values = ContentValues().apply {
+                    put("address", to)
+                    put("body", body)
+                    put("date", System.currentTimeMillis())
+                    put("type", Telephony.Sms.MESSAGE_TYPE_SENT)
+                    put("read", 1)
+                    put("seen", 1)
+                    put("thread_id", Telephony.Threads.getOrCreateThreadId(ctx, to))
+                    sub?.let { put("sub_id", it) }
+                }
+                ctx.contentResolver.insert(Telephony.Sms.Sent.CONTENT_URI, values)
+            }.onFailure { Log.w(TAG, "sent SMS row could not be stored: ${it.message}") }
             null
         } catch (t: Throwable) {
             t.message ?: t.javaClass.simpleName
