@@ -2,6 +2,7 @@ package app.tether.link
 
 import android.util.Log
 import java.io.IOException
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
@@ -78,9 +79,10 @@ class WifiServer(
         if (!running.compareAndSet(false, true)) return
         Thread({
             try {
-                val listener = ServerSocket(port)
-                server = listener
+                val listener = ServerSocket()
                 listener.reuseAddress = true
+                listener.bind(InetSocketAddress(port))
+                server = listener
                 Log.i(TAG, "Wi-Fi TCP listening on ${listener.localPort}")
                 while (running.get()) {
                     val peer = listener.accept()
