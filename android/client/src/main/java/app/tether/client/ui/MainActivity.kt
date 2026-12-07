@@ -697,7 +697,7 @@ class MainActivity : Activity() {
         chips.addView(chip("＋", false, null) { startActivity(Intent(this, FolderActivity::class.java)) }.apply {
             contentDescription = getString(R.string.folder_new) })
         val compose = iconButton(R.drawable.ic_edit, getString(R.string.new_message), R.color.accent) {
-            val f = EditText(this).apply { hint = getString(R.string.phone); inputType = InputType.TYPE_CLASS_PHONE }
+            val f = EditText(this).apply { hint = getString(R.string.phone); inputType = InputType.TYPE_CLASS_PHONE; typeface = app.uiTypeface }
             AlertDialog.Builder(this).setTitle(R.string.new_message).setView(FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(f) })
                 .setPositiveButton(R.string.next) { _, _ -> dialable(f.text.toString()).takeIf { it.isNotEmpty() }?.let { openThread(it) } }
                 .setNegativeButton(android.R.string.cancel, null).show()
