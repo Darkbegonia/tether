@@ -109,11 +109,39 @@ class PhoneMainScreenTest {
         assertTrue(texts(a).toString(), has(a, s(R.string.dialer_role_unavailable)))
     }
 
+    @Test fun theSmsStepAsksForTheRoleAndSaysWhenItWasNotGiven() {
+        grantAllSetupPerms()
+        val roles = shadowOf(app.getSystemService(RoleManager::class.java))
+        roles.addAvailableRole(RoleManager.ROLE_DIALER)
+        roles.addHeldRole(RoleManager.ROLE_DIALER)
+        roles.addAvailableRole(RoleManager.ROLE_SMS)
+        c.pause(); c.resume(); Screens.idle()
+        assertTrue(texts(a).toString(), has(a, s(R.string.ui_step_sms_title)))
+        tap(a, s(R.string.ui_set_default))
+        val asked = shadowOf(a).nextStartedActivityForResult
+        assertNotNull("the SMS role request opens", asked)
+        shadowOf(a).receiveResult(asked.intent, android.app.Activity.RESULT_CANCELED, null)
+        Screens.idle()
+        assertTrue(texts(a).toString(), has(a, s(R.string.sms_role_not_granted)))
+    }
+
+    @Test fun withoutTheSmsRoleItSaysSo() {
+        grantAllSetupPerms()
+        val roles = shadowOf(app.getSystemService(RoleManager::class.java))
+        roles.addAvailableRole(RoleManager.ROLE_DIALER)
+        roles.addHeldRole(RoleManager.ROLE_DIALER)
+        c.pause(); c.resume(); Screens.idle()
+        assertTrue(texts(a).toString(), has(a, s(R.string.ui_step_sms_title)))
+        tap(a, s(R.string.ui_set_default))
+        assertTrue(texts(a).toString(), has(a, s(R.string.sms_role_unavailable)))
+    }
+
     @Test fun theBatteryStepOpensAndroidsPage() {
         grantAllSetupPerms()
         val rm = shadowOf(app.getSystemService(RoleManager::class.java))
         rm.addAvailableRole(RoleManager.ROLE_DIALER)
         rm.addHeldRole(RoleManager.ROLE_DIALER)
+        rm.addHeldRole(RoleManager.ROLE_SMS)
         c.pause(); c.resume(); Screens.idle()
         assertTrue(texts(a).toString(), has(a, s(R.string.ui_step_battery_title)))
         tap(a, s(R.string.ui_allow))
