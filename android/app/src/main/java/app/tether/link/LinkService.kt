@@ -265,9 +265,9 @@ class LinkService : Service() {
     private fun notification(): Notification {
         val c = app.hub.conn
         val text = when {
+            c?.isUp == true -> getString(R.string.notif_link_connected)
             ble != null && ble?.enabled == false -> getString(R.string.notif_bt_off)
             !app.keys.isPaired -> getString(R.string.notif_link_unpaired)
-            c?.isUp == true -> getString(R.string.notif_link_connected)
             else -> getString(R.string.notif_link_waiting)
         }
         val pi = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
