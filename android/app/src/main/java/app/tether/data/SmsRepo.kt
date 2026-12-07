@@ -122,7 +122,7 @@ class SmsRepo(private val ctx: Context) {
     /**
      * Marks the incoming messages of [thread] up to id [upTo] as read (and seen), as if the user had opened
      * the conversation on this phone. Android only lets the default SMS app write here; Tether is allowed
-     * because the WRITE_SMS app-op is granted through adb (see Adb.allowSmsWrite). Returns rows changed, or
+     * because Tether either holds the default SMS role or the WRITE_SMS app-op is granted through adb. Returns rows changed, or
      * -1 when the write was refused.
      */
     fun markRead(thread: Long, upTo: Long): Int = try {
@@ -142,7 +142,7 @@ class SmsRepo(private val ctx: Context) {
 
     /**
      * Deletes messages by id, or a whole conversation (its SMS and MMS) when [thread] is set. Needs the same
-     * WRITE_SMS app-op as [markRead]. Returns the ids that are gone afterwards, or null when the write was refused.
+     * default-SMS role or WRITE_SMS app-op as [markRead]. Returns the ids that are gone afterwards, or null when refused.
      */
     fun delete(ids: List<Long>, thread: Long?): List<Long>? {
         // A failed read must not look like an empty conversation: otherwise the client would hide rows that
