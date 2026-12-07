@@ -141,6 +141,7 @@
     <string name="default_sms_set">تنظیم به‌عنوان پیام‌رسان پیش‌فرض</string>
     <string name="default_sms_unavailable">این دستگاه امکان انتخاب تتر به‌عنوان برنامه پیامک پیش‌فرض را نداد.</string>
     <string name="host_mic_disabled_notice">میکروفون گوشی سیم‌کارت‌دار در این تماس غیرفعال است؛ میکروفون این گوشی برای صحبت فعال می‌ماند.</string>
+    <string name="host_mic_not_disabled_notice">هشدار: میکروفون گوشی سیم‌کارت‌دار هنوز در مسیر تماس است؛ احتمال اکو وجود دارد.</string>
     <string name="tab_messages">پیام‌ها</string>
     <string name="tab_recents">اخیر</string>
     <string name="text_message">پیامک</string>
