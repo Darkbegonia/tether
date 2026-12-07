@@ -22,7 +22,7 @@ import app.tether.core.Sms
 /**
  * One conversation: bubbles under a heading per day, the time beside them, a line above the texts that were unread
  * when it was opened (it opens there); send from either SIM, call, mute, block. A long press selects texts (tap more):
- * copy them together, star them, delete them; with one selected, a long press on it again (or Select text) picks part of
+ * edit and resend them, copy them together, star them, delete them; with one selected, a long press on it again picks part of
  * its text, as Telegram does.
  */
 class ThreadActivity : Activity() {
