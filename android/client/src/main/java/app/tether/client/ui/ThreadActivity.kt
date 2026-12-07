@@ -104,7 +104,7 @@ class ThreadActivity : Activity() {
             hint = getString(R.string.text_message); setTextColor(col(R.color.text)); setHintTextColor(col(R.color.muted)); maxLines = 5
             textSize = 16f; typeface = app.uiTypeface; background = null; setPadding(dp(8), dp(8), dp(8), dp(8))
             gravity = Gravity.CENTER_VERTICAL
-            setText(app.state.draft(address))
+            setText(intent.getStringExtra(EXTRA_BODY) ?: app.state.draft(address))
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -489,7 +489,7 @@ class ThreadActivity : Activity() {
         }.show()
     }
 
-    companion object { private const val PIN_TOP = 0; private const val HEADING_TOP = 18; const val EXTRA_ADDRESS = "address"; const val EXTRA_THREAD = "thread"; const val EXTRA_FOCUS = "focus" }
+    companion object { private const val PIN_TOP = 0; private const val HEADING_TOP = 18; const val EXTRA_ADDRESS = "address"; const val EXTRA_THREAD = "thread"; const val EXTRA_FOCUS = "focus"; const val EXTRA_BODY = "body" }
 }
 
 /** Colours of a text bubble: ours on the accent colour, theirs on a card (the iPhone's MessagesViews does the same). */
