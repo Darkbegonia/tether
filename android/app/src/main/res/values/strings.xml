@@ -113,6 +113,15 @@
     <string name="mic_mute_unsupported">On, but not used on this phone: here Android\'s microphone mute also silences your voice for the other side, so the phone\'s microphone stays on during calls.</string>
     <string name="mic_mute_blocked">On, but not used on this phone: muting the microphone silenced your voice for the other side. Switch it off and on to try again.</string>
     <string name="helper_capture">capture %1$s</string>
+    <string name="mic_host_off_title">SIM phone microphone disabled</string>
+    <string name="mic_host_off_sub">During bridged calls, Tether mutes the first phone so its speaker audio cannot feed back into the call.</string>
+    <string name="mic_host_unavailable">Independent microphone mute is not confirmed on this phone.</string>
+    <string name="mic_host_unavailable_sub">If this Samsung model does not support the required hardware path, its microphone may remain active.</string>
+    <string name="mic_host_state_muted">Current state: the first phone microphone is muted.</string>
+    <string name="mic_host_state_redirected">Current state: the first phone microphone is out of the call path.</string>
+    <string name="mic_host_state_open">Warning: the first phone microphone is still in the call path.</string>
+    <string name="mic_host_state_pending">Microphone state will be checked when a bridged call starts.</string>
+    <string name="mic_host_client_stays_on">The second phone microphone stays enabled so you can speak from that phone.</string>
     <string name="mic_title">This phone\'s microphone during bridged calls</string>
     <string name="mic_choice_auto">Off during calls (recommended)</string>
     <string name="mic_choice_mute">Muted</string>
