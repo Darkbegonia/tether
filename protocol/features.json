@@ -316,6 +316,9 @@
       {"file": "android/app/src/test/java/app/tether/screens/EveryScreenOpensTest.kt", "tests": ["english", "persian", "turkish"]},
       {"file": "android/app/src/test/java/app/tether/screens/PhoneCallScreenTest.kt", "tests": ["aRingingCallOffersDeclineAndAnswerAndTheTapsReachTelecom"]}
     ],
+    "app:app.tether.ui.SmsComposeActivity": [
+      {"file": "android/app/src/test/java/app/tether/screens/EveryScreenOpensTest.kt", "tests": ["english", "persian", "turkish"]}
+    ],
     "client:app.tether.client.ui.MainActivity": [
       {"file": "android/client/src/test/java/app/tether/client/screens/EveryScreenOpensTest.kt", "tests": ["english", "persian", "turkish"]},
       {"file": "android/client/src/test/java/app/tether/client/screens/MainScreenTest.kt", "tests": ["everyTabShowsItsScreen", "aTapOnAConversationOpensIt"]}
