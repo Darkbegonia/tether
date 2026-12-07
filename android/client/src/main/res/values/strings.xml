@@ -141,7 +141,7 @@
     <string name="default_sms_hint">Set Tether as the default on this SIM-less phone so sms: links open in Tether; messages are sent through the first phone\\'s SIM. Local SMS reception and MMS are not supported here.</string>
     <string name="default_sms_set">Set as default SMS app</string>
     <string name="default_sms_unavailable">Android could not make Tether the default SMS app on this device.</string>
-    <string name="host_mic_disabled_notice">The SIM phone microphone is disabled for this call; this phone's microphone remains available for speaking.</string>
+    <string name="host_mic_disabled_notice">The SIM phone microphone is disabled for this call; this phone\\'s microphone remains available for speaking.</string>
     <string name="host_mic_not_disabled_notice">Warning: the SIM phone microphone is still in the call path; echo may remain.</string>
     <string name="tab_messages">Messages</string>
     <string name="tab_recents">Recents</string>
