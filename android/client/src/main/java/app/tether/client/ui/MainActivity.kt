@@ -177,7 +177,7 @@ class MainActivity : Activity() {
     }
 
     private fun askPermissions() {
-        val want = app.linkPermissions() + listOfNotNull(Manifest.permission.RECORD_AUDIO,
+        val want = app.linkPermissions() + listOfNotNull(Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_PHONE_STATE,
             if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null)
         val missing = want.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
