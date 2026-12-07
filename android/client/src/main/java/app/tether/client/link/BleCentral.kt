@@ -549,6 +549,7 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
                 if (pairing != null) { pairing = null; log("paired") }
                 gatt?.let { identity.lastAddress = it.device.address }
                 stopScan()
+                if (transport != "wifi-tcp") stopWifiDiscovery()
                 h.removeCallbacks(wifiFallback)
                 wifiFallbackScheduled = false
                 settingUp = false
