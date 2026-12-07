@@ -7,6 +7,11 @@ import android.app.LocaleManager
 import android.os.Build
 import android.os.LocaleList
 import android.content.Context
+import android.graphics.Typeface
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import java.io.File
 import app.tether.data.CallLogRepo
 import app.tether.data.ContactsRepo
 import app.tether.data.SimRepo
@@ -26,10 +31,12 @@ class TetherApp : Application() {
     /** Texts a client scheduled, sent from here at their time (also without a client). */
     lateinit var scheduled: app.tether.data.ScheduledSms; private set
     val prefs by lazy { getSharedPreferences("app", Context.MODE_PRIVATE) }
+    val uiTypeface: Typeface by lazy { loadUiTypeface() }
 
     override fun onCreate() {
         super.onCreate()
         usePersianByDefault()
+        applyTypefaceToActivities()
         keys = Keys(this)
         sms = SmsRepo(this)
         contacts = ContactsRepo(this)
@@ -48,6 +55,38 @@ class TetherApp : Application() {
         nm.createNotificationChannel(NotificationChannel(CH_FIND, getString(R.string.channel_find), NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_MISSED, getString(R.string.channel_missed), NotificationManager.IMPORTANCE_DEFAULT))
         ensureLinkService()
+    }
+
+    private fun loadUiTypeface(): Typeface = runCatching {
+        val file = File(cacheDir, "Vazirmatn-Regular.ttf")
+        if (!file.exists() || file.length() == 0L) {
+            val encoded = assets.open("Vazirmatn-Regular.ttf.b64").bufferedReader().use { it.readText() }
+            file.writeBytes(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT))
+        }
+        Typeface.createFromFile(file)
+    }.getOrDefault(Typeface.DEFAULT)
+
+    private fun applyUiTypeface(view: View) {
+        if (view is TextView && view.typeface != Typeface.MONOSPACE) {
+            view.typeface = Typeface.create(uiTypeface, view.typeface?.style ?: Typeface.NORMAL)
+        }
+        if (view is ViewGroup) for (i in 0 until view.childCount) applyUiTypeface(view.getChildAt(i))
+    }
+
+    private fun applyTypefaceToActivities() {
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: android.app.Activity, state: android.os.Bundle?) {
+                activity.window?.decorView?.post { activity.window?.decorView?.let(::applyUiTypeface) }
+            }
+            override fun onActivityResumed(activity: android.app.Activity) {
+                activity.window?.decorView?.post { activity.window?.decorView?.let(::applyUiTypeface) }
+            }
+            override fun onActivityStarted(activity: android.app.Activity) {}
+            override fun onActivityPaused(activity: android.app.Activity) {}
+            override fun onActivityStopped(activity: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
+            override fun onActivityDestroyed(activity: android.app.Activity) {}
+        })
     }
 
     /** Select Persian on first launch; later choices in Android's per-app language settings are respected. */
