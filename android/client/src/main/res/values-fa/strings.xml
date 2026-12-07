@@ -137,7 +137,7 @@
     <string name="tab_contacts">مخاطبین</string>
     <string name="tab_keypad">صفحه‌کلید</string>
     <string name="tab_link">اتصال</string>
-    <string name="default_sms_hint">با پیش‌فرض کردن تتر در این گوشیِ بدون سیم‌کارت، لینک‌های پیامکی در گفت‌وگوی تتر باز می‌شوند؛ ارسال همچنان از سیم‌کارت گوشی اول انجام می‌شود.</string>
+    <string name="default_sms_hint">با پیش‌فرض کردن تتر در این گوشیِ بدون سیم‌کارت، لینک‌های پیامکی در گفت‌وگوی تتر باز می‌شوند؛ ارسال از سیم‌کارت گوشی اول انجام می‌شود. دریافت پیامک روی گوشی دوم و MMS محلی پشتیبانی نمی‌شود.</string>
     <string name="default_sms_set">تنظیم به‌عنوان پیام‌رسان پیش‌فرض</string>
     <string name="default_sms_unavailable">این دستگاه امکان انتخاب تتر به‌عنوان برنامه پیامک پیش‌فرض را نداد.</string>
     <string name="host_mic_disabled_notice">میکروفون گوشی سیم‌کارت‌دار در این تماس غیرفعال است؛ میکروفون این گوشی برای صحبت فعال می‌ماند.</string>
