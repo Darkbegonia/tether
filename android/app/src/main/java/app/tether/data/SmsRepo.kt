@@ -117,7 +117,9 @@ class SmsRepo(private val ctx: Context) {
      * WRITE_SMS app-op as [markRead]. Returns the ids that are gone afterwards, or null when the write was refused.
      */
     fun delete(ids: List<Long>, thread: Long?): List<Long>? {
-        val targets = if (thread != null) idsIn(thread) else ids
+        // A failed read must not look like an empty conversation: otherwise the client would hide rows that
+        // still exist on the phone and then see them reappear at the next sync.
+        val targets = if (thread != null) idsIn(thread) ?: return null else ids
         if (targets.isEmpty()) return emptyList()
         return try {
             if (thread != null) {
@@ -129,7 +131,7 @@ class SmsRepo(private val ctx: Context) {
                     ctx.contentResolver.delete(uri, "_id IN (${chunk.joinToString(",")})", null)
                 }
             }
-            val left = existing(targets)
+            val left = existing(targets) ?: return null
             if (left.size == targets.size) null else targets - left.toSet()
         } catch (t: Throwable) {
             Log.w(TAG, "delete refused: ${t.message}")
@@ -137,16 +139,21 @@ class SmsRepo(private val ctx: Context) {
         }
     }
 
-    fun idsIn(thread: Long): List<Long> = try {
+    fun idsIn(thread: Long): List<Long>? = try {
         ctx.contentResolver.query(uri, arrayOf("_id"), "thread_id = ?", arrayOf(thread.toString()), null)
-            ?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } } ?: emptyList()
-    } catch (t: Throwable) { emptyList() }
+            ?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+    } catch (t: Throwable) { null }
 
-    private fun existing(ids: List<Long>): List<Long> = ids.chunked(200).flatMap { chunk ->
-        try {
-            ctx.contentResolver.query(uri, arrayOf("_id"), "_id IN (${chunk.joinToString(",")})", null, null)
-                ?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } } ?: emptyList()
-        } catch (t: Throwable) { emptyList() }
+    private fun existing(ids: List<Long>): List<Long>? {
+        val out = ArrayList<Long>()
+        for (chunk in ids.chunked(200)) {
+            val found = try {
+                ctx.contentResolver.query(uri, arrayOf("_id"), "_id IN (${chunk.joinToString(",")})", null, null)
+                    ?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+            } catch (t: Throwable) { null } ?: return null
+            out.addAll(found)
+        }
+        return out
     }
 
     /** Every SMS id on the phone (for sync.ids), or null if the provider could not be read. */
