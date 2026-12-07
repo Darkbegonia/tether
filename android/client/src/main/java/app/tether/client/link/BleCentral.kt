@@ -410,6 +410,7 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
         wifiResolving = false
         wifiConnecting = false
         wifiFallbackScheduled = false
+        wifiWaitExpired = false
         h.removeCallbacks(wifiFallback)
     }
 
@@ -578,6 +579,7 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
                 identity.peerKey = null
                 disconnect("pairing rejected")
                 stopScan()
+                stopWifiDiscovery()
                 setState(State.UNPAIRED)
             }
             is ClientLinkPolicy.Reject.Wait -> {
@@ -586,6 +588,8 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
                 r.problem?.let { events.onProblem(it) }
                 disconnect(if (reason == 4) "peripheral busy" else "rejected $reason")
                 setState(State.SEARCHING)
+                wifiWaitExpired = false
+                startWifiDiscovery()
                 h.postDelayed(retry, r.ms)
             }
             ClientLinkPolicy.Reject.Fail -> failAndRetry("rejected $reason")
