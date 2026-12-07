@@ -55,7 +55,7 @@ class TetherApp : Application() {
         if (Build.VERSION.SDK_INT < 33) return
         val p = getSharedPreferences("app", Context.MODE_PRIVATE)
         if (p.getBoolean("language_initialized", false)) return
-        val locales = getSystemService(LocaleManager::class.java)
+        val locales = getSystemService(LocaleManager::class.java) ?: return
         if (locales.applicationLocales.isEmpty) locales.applicationLocales = LocaleList.forLanguageTags("fa")
         p.edit().putBoolean("language_initialized", true).apply()
     }
