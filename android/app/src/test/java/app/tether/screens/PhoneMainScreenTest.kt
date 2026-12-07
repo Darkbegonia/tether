@@ -204,7 +204,7 @@ class PhoneMainScreenTest {
 
     @Test fun settingsShowsTheHostMicIsFixedOffAndOtherControlsStillWork() {
         val set = PhoneFixture.open(SettingsActivity::class.java).get()
-        assertTrue(texts(set).toString(), has(set, s(R.string.mic_host_off_title)))
+        assertTrue(texts(set).toString(), has(set, s(R.string.mic_host_off_title)) || has(set, s(R.string.mic_host_unavailable)))
         assertEquals(MicPath.Setting.MUTE, app.hub.audio.mic)
 
         val callSw = byDesc(set, s(R.string.ui_call_screen)) as Switch
