@@ -65,7 +65,7 @@ class SmsRepo(private val ctx: Context) {
      *  Null when the provider cannot be read, so nothing is sent (an empty list would mark every text read). */
     fun unreadIds(cap: Int = 3000): List<Long>? = try {
         ctx.contentResolver.query(uri, arrayOf("_id"), "read = 0 AND type = 1", null, "_id DESC LIMIT $cap")
-            ?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+            ?.use { c -> buildList<Long> { while (c.moveToNext()) add(c.getLong(0)) } }
     } catch (t: Throwable) { null }
 
     fun observe(onNew: (Sms) -> Unit) {
