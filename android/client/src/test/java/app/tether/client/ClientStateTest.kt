@@ -322,6 +322,8 @@ class ClientStateTest {
         rx(T.SMS_RESULT, JSONObject().put("ok", true).put("state", "delivered"), re = req.id)
         assertEquals("delivered", s.deliveryOf(50))
         s.deleteMessages(listOf(50L))
+        assertEquals("delivery state remains until deletion is confirmed", "delivered", s.deliveryOf(50))
+        rx(T.SMS_DELETED, JSONObject().put("ok", true).put("ids", JSONArray(listOf(50L))), re = link.last(T.SMS_DELETE).id)
         assertNull(s.deliveryOf(50))
     }
 
