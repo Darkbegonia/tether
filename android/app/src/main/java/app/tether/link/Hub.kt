@@ -1136,7 +1136,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
          * of the call where the phone allows it, else it stays open), mute (LocalMutes), open. A phone set up before the
          * setting existed keeps its "mute" choice.
          */
-        val mic: MicPath.Setting get() = MicPath.Setting.of(app.prefs.getString(PREF_MIC, null), app.prefs.getBoolean(PREF_MIC_MUTE, false))
+        val mic: MicPath.Setting get() = MicPath.Setting.MUTE
         /** The mute is chosen (LocalMutes); kept for the old status field `micMute`. */
         val micSetting: Boolean get() = mic == MicPath.Setting.MUTE
         private val memoryKey get() = "uplink_mute:" + android.os.Build.MODEL
@@ -1237,13 +1237,13 @@ class Hub(private val app: TetherApp) : ConnectionListener {
          * [forget] false: all kept, for the debug hook's tests on the test line, which remember nothing themselves.
          */
         fun setMic(setting: MicPath.Setting, forget: Boolean = true) {
-            val again = setting == mic
-            app.prefs.edit().putString(PREF_MIC, setting.wire).remove(PREF_MIC_MUTE)
-                .apply { if (forget) remove(memoryKey); if (forget && again) remove(redirectKey) }.apply()
+            // The SIM phone's physical microphone must never be part of a bridged call: it causes acoustic feedback
+            // when the client plays the far end nearby. The client microphone remains available as the call uplink.
+            app.prefs.edit().putString(PREF_MIC, MicPath.Setting.MUTE.wire).remove(PREF_MIC_MUTE)
+                .remove(memoryKey).apply()
             if (forget) helper.forgetAudioBlocked()
-            LinkLog.add("call audio: the phone's own mic during bridged calls: ${setting.wire}")
-            if (running) helper.local(setting.wire, LocalMutes.wantMicMute(setting == MicPath.Setting.MUTE, memory()), LocalMutes.wantCheck(memory()),
-                redirect = if (onlyTestLine()) JSONObject() else MicPath.memoryJson(redirectMemory()), muteMemory = if (onlyTestLine()) null else memory()?.wire)
+            LinkLog.add("call audio: SIM phone microphone forced muted during bridged calls")
+            if (running) helper.local(MicPath.Setting.MUTE.wire, true, false, redirect = JSONObject(), muteMemory = null)
             refresh()
         }
 
@@ -1393,7 +1393,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
 
         private fun startHelper(rate: Int, inject: String) {
             helperRate = rate
-            val mem = memory()
+            val mem = null
             telecomWanted = false
             lastUplinkSeen = null
             lastMicSeen = null
@@ -1403,8 +1403,8 @@ class Hub(private val app: TetherApp) : ConnectionListener {
             // The test line is VoIP with no far end: its results say nothing about real calls, so they are not remembered.
             val test = onlyTestLine()
             startedTest = test
-            helper.start(rate, "auto", inject, app.prefs.getInt("inject_ms", 40), test, mic = mic.wire,
-                micMute = LocalMutes.wantMicMute(micSetting, mem), micCheck = LocalMutes.wantCheck(mem),
+            helper.start(rate, "auto", inject, app.prefs.getInt("inject_ms", 40), test, mic = MicPath.Setting.MUTE.wire,
+                micMute = true, micCheck = false,
                 redirect = if (test) JSONObject() else MicPath.memoryJson(redirectMemory()),
                 muteMemory = if (test) null else mem?.wire, active = sentActive,
                 callFwd = if (test) null else CallForwardMemory.startField(callFwdAllowed, callFwdMemory()))
