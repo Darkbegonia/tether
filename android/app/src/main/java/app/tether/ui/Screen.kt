@@ -242,7 +242,7 @@ abstract class Screen : Activity() {
 
     /** A small tinted button inside a card. */
     protected fun chip(t: String, icon: Int? = null, onClick: () -> Unit) = TextView(this).apply {
-        text = t; textSize = 12f; setTextColor(col(R.color.accent)); setTypeface(typeface, Typeface.BOLD)
+        text = t; textSize = 12f; setTextColor(col(R.color.accent)); setTypeface(app.uiTypeface, Typeface.BOLD)
         gravity = Gravity.CENTER_VERTICAL; minHeight = dp(40); setPadding(dp(16), dp(8), dp(16), dp(8))
         background = toneShape(Tone.ACCENT, 20, 36); foreground = ripple(false)
         if (icon != null) {
