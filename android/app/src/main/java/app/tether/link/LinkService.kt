@@ -216,7 +216,10 @@ class LinkService : Service() {
      */
     @Synchronized private fun startWifiTransport() {
         if (wifiServer?.isRunning != true) {
-            wifiServer = WifiServer(onTransport = { app.hub.onTransport(it) }, onError = { LinkLog.add(it) }).also { it.start() }
+            wifiServer = WifiServer(onTransport = { app.hub.onTransport(it) }, onError = {
+                LinkLog.add(it)
+                android.os.Handler(mainLooper).postDelayed({ if (running === this@LinkService) startWifiTransport() }, 5_000)
+            }).also { it.start() }
         }
         if (wifiRegistration != null) return
         val manager = getSystemService(NsdManager::class.java) ?: return
