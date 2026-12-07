@@ -102,7 +102,7 @@ class ThreadActivity : Activity() {
         bar.addView(simButton)
         input = EditText(this).apply {
             hint = getString(R.string.text_message); setTextColor(col(R.color.text)); setHintTextColor(col(R.color.muted)); maxLines = 5
-            textSize = 16f; background = null; setPadding(dp(8), dp(8), dp(8), dp(8))
+            textSize = 16f; typeface = app.uiTypeface; background = null; setPadding(dp(8), dp(8), dp(8), dp(8))
             gravity = Gravity.CENTER_VERTICAL
             setText(app.state.draft(address))
             addTextChangedListener(object : android.text.TextWatcher {
