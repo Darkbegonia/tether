@@ -235,6 +235,7 @@ class LinkService : Service() {
             override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
                 LinkLog.add("Wi-Fi service advertisement failed: $errorCode")
                 wifiRegistration = null
+                android.os.Handler(mainLooper).postDelayed({ if (running === this@LinkService) startWifiTransport() }, 5_000)
             }
             override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) {
                 LinkLog.add("Wi-Fi service advertisement stopped")
@@ -245,7 +246,11 @@ class LinkService : Service() {
         }
         wifiRegistration = listener
         runCatching { manager.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener) }
-            .onFailure { wifiRegistration = null; LinkLog.add("Wi-Fi service registration error: " + it.message) }
+            .onFailure {
+                wifiRegistration = null
+                LinkLog.add("Wi-Fi service registration error: " + it.message)
+                android.os.Handler(mainLooper).postDelayed({ if (running === this@LinkService) startWifiTransport() }, 5_000)
+            }
     }
 
     @Synchronized private fun stopWifiTransport() {
