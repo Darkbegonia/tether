@@ -233,7 +233,20 @@
     <string name="ui_step_perms_title">Allow what Tether needs</string>
     <string name="ui_step_perms_body">Phone, texts, contacts, call log, nearby devices and notifications. Tether passes them to your iPhone and nowhere else.</string>
     <string name="ui_step_dialer_title">Make Tether the default phone app</string>
-    <string name="ui_step_dialer_body">So you can make and answer calls on the iPhone. Your texts stay in your current app.</string>
+    <string name="ui_step_dialer_body">So you can control this phone's calls from the client.</string>
+    <string name="ui_step_sms_title">Make Tether the default SMS app</string>
+    <string name="ui_step_sms_body">Android will deliver incoming SMS directly to Tether, allowing it to store, mark read and delete texts. MMS is not supported yet.</string>
+    <string name="sms_role_unavailable">The default SMS role is unavailable on this Android version.</string>
+    <string name="sms_role_request_failed">The default SMS app request could not be opened. Check Android Settings › Default apps › SMS.</string>
+    <string name="sms_role_unconfirmed">Android returned from the request, but Tether is not the default SMS app.</string>
+    <string name="sms_role_not_granted">The default SMS app was not changed.</string>
+    <string name="sms_compose_title">New text message</string>
+    <string name="sms_compose_recipient">Recipient number</string>
+    <string name="sms_compose_message">Message text</string>
+    <string name="sms_compose_send">Send SMS</string>
+    <string name="sms_compose_cancel">Cancel</string>
+    <string name="sms_compose_failed">SMS could not be sent: %1$s</string>
+
     <string name="ui_step_battery_title">Allow unrestricted battery use</string>
     <string name="ui_step_battery_body">So Android doesn\'t stop Tether while this phone sits in a bag.</string>
     <string name="ui_step_audio_title">Turn on call audio</string>
