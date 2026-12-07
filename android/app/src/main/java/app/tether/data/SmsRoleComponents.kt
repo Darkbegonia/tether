@@ -13,8 +13,8 @@ class SmsDeliverReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as TetherApp
         val id = app.sms.insertIncoming(intent)
-        if (id != null) app.hub.pollSms()
-        else Log.e("Tether", "SMS_DELIVER was received but the message could not be stored")
+        if (id == null) Log.e("Tether", "SMS_DELIVER was received but the message could not be stored")
+        // SmsRepo's ContentObserver publishes the inserted row asynchronously when the link is active.
     }
 }
 
