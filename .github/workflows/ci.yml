@@ -48,8 +48,8 @@ jobs:
         run: |
           v=$(tr -d '[:space:]' < VERSION)-${GITHUB_SHA::7}
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/Tether-A54-$v-debug-signed.apk"
-          cp android/client/build/outputs/apk/release/client-release.apk "dist/Tether-Client-$v-debug-signed.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/Tether-WiFi-Host-$v-debug-signed.apk"
+          cp android/client/build/outputs/apk/release/client-release.apk "dist/Tether-WiFi-Client-$v-debug-signed.apk"
       - name: APKs for testers
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/wifi-transport')
         uses: actions/upload-artifact@v7
