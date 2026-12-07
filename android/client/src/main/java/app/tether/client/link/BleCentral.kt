@@ -295,6 +295,11 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
         if (newState == BluetoothProfile.STATE_CONNECTED) {
             h.removeCallbacks(connectWatchdog)
             gattConnected = true
+            if (session?.isUp == true || transport == "wifi-tcp") {
+                log("Bluetooth connection ignored because Wi-Fi session is active")
+                closeGatt()
+                return
+            }
             log("connected to ${short(g.device.address)}")
             stopScan()
             if (settingUp) return
@@ -438,6 +443,7 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
             wifiDiscovering = false
             runCatching { nsd?.stopServiceDiscovery(this) }
             log("Wi-Fi discovery failed: $errorCode")
+            h.postDelayed({ if (identity.isPaired) startWifiDiscovery() }, 5_000)
         }
         override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
             runCatching { nsd?.stopServiceDiscovery(this) }
@@ -489,7 +495,11 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
     }
 
     private fun openWifiSession(socket: Socket) {
-        val peer = identity.peerKey ?: run { runCatching { socket.close() }; return }
+        val peer = identity.peerKey ?: run {
+            runCatching { socket.close() }
+            transport = "none"
+            return
+        }
         transport = "wifi-tcp"
         setState(State.HANDSHAKING)
         var active: CentralSession? = null
