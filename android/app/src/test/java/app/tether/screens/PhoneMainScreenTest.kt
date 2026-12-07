@@ -202,12 +202,9 @@ class PhoneMainScreenTest {
 
     // ------------------------------------------------------------------ Settings
 
-    @Test fun settingsHasMicCallScreenUpdatesAndLanguage() {
+    @Test fun settingsShowsTheHostMicIsFixedOffAndOtherControlsStillWork() {
         val set = PhoneFixture.open(SettingsActivity::class.java).get()
-        assertTrue(texts(set).toString(), has(set, s(R.string.ui_mic_out_choice)))
-        assertEquals(MicPath.Setting.AUTO, app.hub.audio.mic)
-        tap(set, s(R.string.ui_mic_muted))
-        Screens.settle { app.hub.audio.mic == MicPath.Setting.MUTE }
+        assertTrue(texts(set).toString(), has(set, s(R.string.mic_host_off_title)))
         assertEquals(MicPath.Setting.MUTE, app.hub.audio.mic)
 
         val callSw = byDesc(set, s(R.string.ui_call_screen)) as Switch
