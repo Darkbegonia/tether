@@ -99,6 +99,12 @@ class CallActivity : Activity() {
             else -> c.connectedAt?.let { val s = ((System.currentTimeMillis() - it) / 1000).coerceAtLeast(0); "%d:%02d".format(s / 60, s % 60) } ?: getString(R.string.call_active)
         }
         root.addView(label(listOfNotNull(stateText, sim).joinToString(" · "), R.color.muted, 16f).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER; setPadding(0, dp(8), 0, dp(32)) })
+        if (app.state.status?.optJSONObject("helper")?.optString("mic") == "mute") {
+            root.addView(label(getString(R.string.host_mic_disabled_notice), R.color.ok, 12f).apply {
+                gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER
+                setPadding(dp(8), 0, dp(8), dp(14))
+            })
+        }
         val helper = app.state.status?.optJSONObject("helper")
         if (CallAudioNotice.forCall(c.state, helper?.optString("state"), helper?.optString("why"), helper?.optString("noCallAudio")) == CallAudioNotice.NEEDS_WIFI)
             // The Android phone's audio helper is down and cannot start without Wi-Fi: the call has no audio at all.
