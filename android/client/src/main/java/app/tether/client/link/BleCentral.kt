@@ -145,6 +145,7 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
             pairing = null
             disconnect("unpaired")
             stopScan()
+            stopWifiDiscovery()
             setState(State.UNPAIRED)
         }, 300)
     }
@@ -403,6 +404,15 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
 
     // ------------------------------------------------------------------ local Wi-Fi discovery
 
+    private fun stopWifiDiscovery() {
+        if (wifiDiscovering) runCatching { nsd?.stopServiceDiscovery(wifiDiscoveryListener) }
+        wifiDiscovering = false
+        wifiResolving = false
+        wifiConnecting = false
+        wifiFallbackScheduled = false
+        h.removeCallbacks(wifiFallback)
+    }
+
     private val wifiFallback = Runnable {
         wifiFallbackScheduled = false
         if (identity.isPaired && session?.isUp != true && !wifiConnecting) {
@@ -508,7 +518,7 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
         var active: CentralSession? = null
         val pipe = WifiPipe(socket,
             onBytes = { bytes, count -> active?.received(bytes, 0, count) },
-            onClosed = { reason -> h.post { active?.takeIf { session === it }?.let { failAndRetry(reason) } } })
+            onClosed = { reason -> h.post { active?.takeIf { session === it && !it.isOver }?.let { failAndRetry(reason) } } })
         val s = CentralSession(identity.keyPair, peer, pairing?.token, pipe, sessionListener,
             now = { SystemClock.elapsedRealtime() })
         active = s
