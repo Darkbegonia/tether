@@ -99,11 +99,19 @@ class CallActivity : Activity() {
             else -> c.connectedAt?.let { val s = ((System.currentTimeMillis() - it) / 1000).coerceAtLeast(0); "%d:%02d".format(s / 60, s % 60) } ?: getString(R.string.call_active)
         }
         root.addView(label(listOfNotNull(stateText, sim).joinToString(" · "), R.color.muted, 16f).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER; setPadding(0, dp(8), 0, dp(32)) })
-        if (app.state.status?.optJSONObject("helper")?.optString("mic") == "mute") {
-            root.addView(label(getString(R.string.host_mic_disabled_notice), R.color.ok, 12f).apply {
-                gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER
-                setPadding(dp(8), 0, dp(8), dp(14))
-            })
+        app.state.status?.optJSONObject("helper")?.let { h ->
+            val micPath = h.optString("micPath")
+            val note = when (micPath) {
+                "muted", "off" -> R.string.host_mic_disabled_notice
+                "open" -> R.string.host_mic_not_disabled_notice
+                else -> null
+            }
+            note?.let { id ->
+                root.addView(label(getString(id), if (micPath == "open") R.color.warn else R.color.ok, 12f).apply {
+                    gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER
+                    setPadding(dp(8), 0, dp(8), dp(14))
+                })
+            }
         }
         val helper = app.state.status?.optJSONObject("helper")
         if (CallAudioNotice.forCall(c.state, helper?.optString("state"), helper?.optString("why"), helper?.optString("noCallAudio")) == CallAudioNotice.NEEDS_WIFI)
