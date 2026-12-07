@@ -3,6 +3,9 @@ package app.tether
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.LocaleManager
+import android.os.Build
+import android.os.LocaleList
 import android.content.Context
 import app.tether.data.CallLogRepo
 import app.tether.data.ContactsRepo
@@ -26,6 +29,7 @@ class TetherApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        usePersianByDefault()
         keys = Keys(this)
         sms = SmsRepo(this)
         contacts = ContactsRepo(this)
@@ -44,6 +48,16 @@ class TetherApp : Application() {
         nm.createNotificationChannel(NotificationChannel(CH_FIND, getString(R.string.channel_find), NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_MISSED, getString(R.string.channel_missed), NotificationManager.IMPORTANCE_DEFAULT))
         ensureLinkService()
+    }
+
+    /** Select Persian on first launch; later choices in Android's per-app language settings are respected. */
+    private fun usePersianByDefault() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val p = getSharedPreferences("app", Context.MODE_PRIVATE)
+        if (p.getBoolean("language_initialized", false)) return
+        val locales = getSystemService(LocaleManager::class.java)
+        if (locales.applicationLocales.isEmpty) locales.applicationLocales = LocaleList.forLanguageTags("fa")
+        p.edit().putBoolean("language_initialized", true).apply()
     }
 
     /**
