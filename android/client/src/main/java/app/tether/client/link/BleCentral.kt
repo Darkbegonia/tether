@@ -476,7 +476,10 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
                         h.post {
                             wifiConnecting = false
                             log("Wi-Fi connection failed: " + it.message)
+                            runCatching { nsd?.stopServiceDiscovery(wifiDiscoveryListener) }
+                            wifiDiscovering = false
                             wifiWaitExpired = false
+                            h.postDelayed({ startWifiDiscovery() }, 1_000)
                             startIfReady()
                         }
                         return@Thread
