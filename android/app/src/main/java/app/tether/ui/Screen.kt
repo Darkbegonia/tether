@@ -125,13 +125,17 @@ abstract class Screen : Activity() {
 
     /** The screen's top line: the title, a back arrow on screens below Home, and icon actions at the end. */
     protected fun topBar(title: String, back: Boolean, vararg actions: Pair<Int, () -> Unit>) {
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(56) }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(56)
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            background = shape(R.color.surface, 18)
+        }
         if (back) bar.addView(iconButton(R.drawable.ic_ui_arrow_back, R.color.text, getString(R.string.ui_back)) { finish() })
         bar.addView(text(title, if (back) 16f else 22f, medium = true).apply {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = if (back) dp(4) else dp(4) }
         })
         for ((icon, act) in actions) bar.addView(iconButton(icon, R.color.muted, null, act))
-        content.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+        content.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12); topMargin = dp(4) })
     }
 
     private fun iconButton(icon: Int, colorId: Int, description: String?, onClick: () -> Unit) = ImageView(this).apply {
