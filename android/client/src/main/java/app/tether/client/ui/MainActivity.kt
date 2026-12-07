@@ -76,16 +76,28 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         tab = savedInstanceState?.getInt("tab") ?: if (app.identity.isPaired) TAB_RECENTS else TAB_LINK
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(col(R.color.background)) }
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(6)) }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(12), dp(12), dp(12))
+            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(col(R.color.surface)) }
+        }
         header.addView(label(getString(R.string.app_name), size = 22f, bold = true).weight())
-        status = label("", R.color.muted, 13f)
-        header.addView(status)
-        root.addView(header)
+        status = label("", R.color.muted, 12f, bold = true).apply {
+            setPadding(dp(10), dp(7), dp(10), dp(7)); gravity = Gravity.CENTER
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(col(R.color.background)) }
+        }
+        header.addView(status, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+        root.addView(header, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(8), dp(12), dp(8)) })
         banner = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), 0) }
         root.addView(banner)
         content = FrameLayout(this)
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; setBackgroundColor(col(R.color.surface)); setPadding(0, dp(6), 0, dp(6)) }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false
+            setBackgroundColor(col(R.color.surface)); setPadding(dp(4), dp(8), dp(4), dp(8))
+            elevation = dp(10).toFloat()
+        }
         TAB_NAMES.forEachIndexed { i, name ->
             val t = TabView(this, TAB_ICONS[i], getString(name)) { select(i) }
             tabs += t
