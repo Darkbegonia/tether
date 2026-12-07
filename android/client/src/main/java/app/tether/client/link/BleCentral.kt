@@ -445,7 +445,13 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
                 if (serviceInfo.serviceType != WIFI_SERVICE_TYPE) return@post
                 wifiResolving = true
                 runCatching { nsd?.resolveService(serviceInfo, wifiResolveListener) }
-                    .onFailure { wifiResolving = false; log("Wi-Fi service resolve failed: " + it.message) }
+                    .onFailure {
+                        wifiResolving = false
+                        log("Wi-Fi service resolve failed: " + it.message)
+                        runCatching { nsd?.stopServiceDiscovery(wifiDiscoveryListener) }
+                        wifiDiscovering = false
+                        h.postDelayed({ startWifiDiscovery() }, 2_000)
+                    }
             }
         }
         override fun onServiceLost(serviceInfo: NsdServiceInfo) { }
@@ -463,7 +469,13 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
 
     private val wifiResolveListener = object : NsdManager.ResolveListener {
         override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
-            h.post { wifiResolving = false; log("Wi-Fi host resolve failed: $errorCode") }
+            h.post {
+                wifiResolving = false
+                log("Wi-Fi host resolve failed: $errorCode")
+                runCatching { nsd?.stopServiceDiscovery(wifiDiscoveryListener) }
+                wifiDiscovering = false
+                h.postDelayed({ startWifiDiscovery() }, 2_000)
+            }
         }
         override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
             val host = serviceInfo.host ?: run { h.post { wifiResolving = false }; return }
