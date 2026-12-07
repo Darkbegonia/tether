@@ -1131,11 +1131,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
 
         // ---------------------------------------------------------- the phone's own microphone (issue #2)
 
-        /**
-         * The user's "this phone's microphone during bridged calls" (MicPath): auto (default: a redirect mode takes it out
-         * of the call where the phone allows it, else it stays open), mute (LocalMutes), open. A phone set up before the
-         * setting existed keeps its "mute" choice.
-         */
+        /** The SIM phone's microphone is always muted during bridged calls; only the client microphone is used for speaking. */
         val mic: MicPath.Setting get() = MicPath.Setting.MUTE
         /** The mute is chosen (LocalMutes); kept for the old status field `micMute`. */
         val micSetting: Boolean get() = mic == MicPath.Setting.MUTE
@@ -1239,8 +1235,9 @@ class Hub(private val app: TetherApp) : ConnectionListener {
         fun setMic(setting: MicPath.Setting, forget: Boolean = true) {
             // The SIM phone's physical microphone must never be part of a bridged call: it causes acoustic feedback
             // when the client plays the far end nearby. The client microphone remains available as the call uplink.
-            app.prefs.edit().putString(PREF_MIC, MicPath.Setting.MUTE.wire).remove(PREF_MIC_MUTE)
-                .remove(memoryKey).apply()
+            val edit = app.prefs.edit().putString(PREF_MIC, MicPath.Setting.MUTE.wire).remove(PREF_MIC_MUTE)
+            if (forget) edit.remove(memoryKey).remove(redirectKey)
+            edit.apply()
             if (forget) helper.forgetAudioBlocked()
             LinkLog.add("call audio: SIM phone microphone forced muted during bridged calls")
             if (running) helper.local(MicPath.Setting.MUTE.wire, true, false, redirect = JSONObject(), muteMemory = null)
