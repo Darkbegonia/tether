@@ -238,7 +238,7 @@ class MainActivity : Activity() {
         }
         // This phone has no SIM: make Tether the system's SMS composer/handler so other apps' sms: links open here.
         // The actual carrier message is still sent by the paired SIM phone over the encrypted link.
-        if (tab == TAB_MESSAGES && app.identity.isPaired && hasNoActiveSim() && !isDefaultSmsApp()) {
+        if (Build.VERSION.SDK_INT >= 29 && tab == TAB_MESSAGES && app.identity.isPaired && hasNoActiveSim() && !isDefaultSmsApp()) {
             banner.addView(row(
                 label(getString(R.string.default_sms_hint), R.color.text, 13f).weight(),
                 button(getString(R.string.default_sms_set), Look.TONAL) { requestSmsRole() }
