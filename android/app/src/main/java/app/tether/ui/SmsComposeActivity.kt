@@ -1,6 +1,5 @@
 package app.tether.ui
 
-import android.graphics.Typeface
 import android.text.InputType
 import android.widget.EditText
 import android.widget.Toast
@@ -24,7 +23,7 @@ class SmsComposeActivity : Screen() {
             setText(intent.data?.schemeSpecificPart?.substringBefore('?').orEmpty())
             hint = getString(R.string.sms_compose_recipient)
         }
-        box.addView(recipient, LinearLayoutParams())
+        box.addView(recipient, fieldParams())
         header(box, getString(R.string.sms_compose_message))
         message = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -47,7 +46,7 @@ class SmsComposeActivity : Screen() {
         secondary(getString(R.string.sms_compose_cancel)) { finish() }
     }
 
-    private fun LinearLayoutParams() = android.widget.LinearLayout.LayoutParams(-1, -2).apply {
+    private fun fieldParams() = android.widget.LinearLayout.LayoutParams(-1, -2).apply {
         bottomMargin = dp(10)
     }
 }
