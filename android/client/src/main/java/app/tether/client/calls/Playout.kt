@@ -19,9 +19,9 @@ import java.util.Locale
  */
 class PlayoutBuffer(rate: Int, val hiPercentile: Double = 0.998) {
     private val rate = rate
-    val minTarget = (rate * 0.03).toInt()     // 30 ms
-    val maxTarget = (rate * 0.12).toInt()     // 120 ms
-    @Volatile var target = (rate * 0.04).toInt(); private set   // start at 40 ms
+    val minTarget = (rate * 0.02).toInt()     // 20 ms
+    val maxTarget = (rate * 0.08).toInt()     // 80 ms
+    @Volatile var target = (rate * 0.03).toInt(); private set   // start at 30 ms
     /** The most audio kept queued (samples, [MAX_BACKLOG_SECONDS]). */
     val maxBacklog = (rate * MAX_BACKLOG_SECONDS).toInt()
     private val ring = FloatArray((rate * (MAX_BACKLOG_SECONDS + 0.25)).toInt())   // the ceiling plus a frame never overwrites
@@ -269,7 +269,7 @@ class PlayoutBuffer(rate: Int, val hiPercentile: Double = 0.998) {
         /** Frames not measured after a restart (1 s). */
         const val RESTART_SETTLE_FRAMES = 50
         /** The most audio kept queued (s): beyond it the oldest is cut, speech or not. */
-        const val MAX_BACKLOG_SECONDS = 0.8
+        const val MAX_BACKLOG_SECONDS = 0.25
         /** Room beyond the arrival spread: the playback thread takes 10 ms at a time. */
         const val MARGIN_MS = 10.0
 
