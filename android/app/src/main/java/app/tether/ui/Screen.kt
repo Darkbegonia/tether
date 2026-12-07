@@ -115,7 +115,7 @@ abstract class Screen : Activity() {
     protected fun text(t: CharSequence, size: Float = 14f, colorId: Int = R.color.text, medium: Boolean = false) =
         TextView(this).apply {
             text = t; textSize = size; setTextColor(col(colorId)); textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-            if (medium) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            if (medium) setTypeface(typeface, Typeface.BOLD)
             setLineSpacing(0f, 1.15f)
         }
 
@@ -242,7 +242,7 @@ abstract class Screen : Activity() {
 
     /** A small tinted button inside a card. */
     protected fun chip(t: String, icon: Int? = null, onClick: () -> Unit) = TextView(this).apply {
-        text = t; textSize = 12f; setTextColor(col(R.color.accent)); typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        text = t; textSize = 12f; setTextColor(col(R.color.accent)); setTypeface(typeface, Typeface.BOLD)
         gravity = Gravity.CENTER_VERTICAL; minHeight = dp(40); setPadding(dp(16), dp(8), dp(16), dp(8))
         background = toneShape(Tone.ACCENT, 20, 36); foreground = ripple(false)
         if (icon != null) {
