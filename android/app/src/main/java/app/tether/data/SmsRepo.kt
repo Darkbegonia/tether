@@ -233,7 +233,7 @@ class SmsRepo(private val ctx: Context) {
         return try {
             mgr.sendMultipartTextMessage(to, null, parts, sent, delivered)
             // A default SMS app, unlike a secondary SMS app, must write its own outgoing provider row.
-            if (Telephony.Sms.getDefaultSmsPackage(ctx) == ctx.packageName) runCatching {
+            if (runCatching { Telephony.Sms.getDefaultSmsPackage(ctx) == ctx.packageName }.getOrDefault(false)) runCatching {
                 val values = ContentValues().apply {
                     put("address", to)
                     put("body", body)
