@@ -35,7 +35,7 @@ class SmsComposeActivity : Screen() {
             hint = getString(R.string.sms_compose_message)
             setText(intent.getStringExtra("sms_body") ?: intent.data?.getQueryParameter("body").orEmpty())
         }
-        box.addView(message, LinearLayoutParams())
+        box.addView(message, fieldParams())
         primary(getString(R.string.sms_compose_send)) {
             val to = recipient.text.toString().trim()
             val body = message.text.toString()
