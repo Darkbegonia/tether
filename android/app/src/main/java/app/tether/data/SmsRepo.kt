@@ -141,7 +141,7 @@ class SmsRepo(private val ctx: Context) {
 
     fun idsIn(thread: Long): List<Long>? = try {
         ctx.contentResolver.query(uri, arrayOf("_id"), "thread_id = ?", arrayOf(thread.toString()), null)
-            ?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+            ?.use { c -> buildList<Long> { while (c.moveToNext()) add(c.getLong(0)) } }
     } catch (t: Throwable) { null }
 
     private fun existing(ids: List<Long>): List<Long>? {
@@ -149,7 +149,7 @@ class SmsRepo(private val ctx: Context) {
         for (chunk in ids.chunked(200)) {
             val found = try {
                 ctx.contentResolver.query(uri, arrayOf("_id"), "_id IN (${chunk.joinToString(",")})", null, null)
-                    ?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+                    ?.use { c -> buildList<Long> { while (c.moveToNext()) add(c.getLong(0)) } }
             } catch (t: Throwable) { null } ?: return null
             out.addAll(found)
         }
@@ -159,7 +159,7 @@ class SmsRepo(private val ctx: Context) {
     /** Every SMS id on the phone (for sync.ids), or null if the provider could not be read. */
     fun allIds(): List<Long>? = try {
         ctx.contentResolver.query(uri, arrayOf("_id"), null, null, "_id ASC")
-            ?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+            ?.use { c -> buildList<Long> { while (c.moveToNext()) add(c.getLong(0)) } }
     } catch (e: RuntimeException) { null }
 
     /** Debug (adb): writes a throw-away incoming row, to test forwarding / blocking without a real SMS. */
