@@ -472,6 +472,8 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
                 if (!identity.isPaired || session?.isUp == true || transport != "none" || wifiConnecting) return@post
                 h.removeCallbacks(wifiFallback)
                 wifiFallbackScheduled = false
+                runCatching { nsd?.stopServiceDiscovery(wifiDiscoveryListener) }
+                wifiDiscovering = false
                 wifiWaitExpired = true
                 wifiConnecting = true
                 log("connecting to host over Wi-Fi")
