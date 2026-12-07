@@ -93,27 +93,29 @@ class SmsRepo(private val ctx: Context) {
     }
 
     /** Stores the protected SMS_DELIVER broadcast; the default SMS app owns this provider write. */
-    fun insertIncoming(intent: Intent): Long? = try {
-        val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent)
-        val first = parts.firstOrNull() ?: return null
-        val address = first.originatingAddress?.takeIf { it.isNotBlank() } ?: return null
-        val body = parts.joinToString(separator = "") { it.messageBody.orEmpty() }
-        val threadId = Telephony.Threads.getOrCreateThreadId(ctx, address)
-        val values = ContentValues().apply {
-            put("address", address)
-            put("body", body)
-            put("date", parts.minOfOrNull { it.timestampMillis } ?: System.currentTimeMillis())
-            put("type", Telephony.Sms.MESSAGE_TYPE_INBOX)
-            put("thread_id", threadId)
-            put("read", 0)
-            put("seen", 0)
-            val sub = intent.getIntExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX, SubscriptionManager.INVALID_SUBSCRIPTION_ID)
-            if (sub != SubscriptionManager.INVALID_SUBSCRIPTION_ID) put("sub_id", sub)
+    fun insertIncoming(intent: Intent): Long? {
+        return try {
+            val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent)
+            val first = parts.firstOrNull() ?: return null
+            val address = first.originatingAddress?.takeIf { it.isNotBlank() } ?: return null
+            val body = parts.joinToString(separator = "") { it.messageBody.orEmpty() }
+            val threadId = Telephony.Threads.getOrCreateThreadId(ctx, address)
+            val values = ContentValues().apply {
+                put("address", address)
+                put("body", body)
+                put("date", parts.minOfOrNull { it.timestampMillis } ?: System.currentTimeMillis())
+                put("type", Telephony.Sms.MESSAGE_TYPE_INBOX)
+                put("thread_id", threadId)
+                put("read", 0)
+                put("seen", 0)
+                val sub = intent.getIntExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX, SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+                if (sub != SubscriptionManager.INVALID_SUBSCRIPTION_ID) put("sub_id", sub)
+            }
+            ctx.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)?.lastPathSegment?.toLongOrNull()
+        } catch (t: Throwable) {
+            Log.e(TAG, "could not store delivered SMS", t)
+            null
         }
-        ctx.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)?.lastPathSegment?.toLongOrNull()
-    } catch (t: Throwable) {
-        Log.e(TAG, "could not store delivered SMS", t)
-        null
     }
 
 
