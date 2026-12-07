@@ -1,10 +1,12 @@
 package app.tether.client
 
 import android.app.Application
+import android.app.LocaleManager
 import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.LocaleList
 import android.provider.Settings
 import android.telephony.PhoneNumberUtils
 import android.telephony.TelephonyManager
@@ -77,6 +79,7 @@ class ClientApp : Application(), LinkEvents {
 
     override fun onCreate() {
         super.onCreate()
+        usePersianByDefault()
         identity = Identity(this)
         journal = LinkJournal(filesDir)
         notifier = Notifier(this)
@@ -110,6 +113,16 @@ class ClientApp : Application(), LinkEvents {
         Thread({ runCatching { OpusCodec().apply { repeat(200) { i -> encode(ShortArray(320) { ((it * 37 + i) % 2000 - 1000).toShort() }).forEach { f -> decode(f) } } } } }, "opus-warmup")
             .apply { priority = Thread.MIN_PRIORITY }.start()
         if (identity.isPaired && hasLinkPermissions()) LinkService.start(this)
+    }
+
+    /** Select Persian on first launch; Android's per-app language choice can be changed afterwards. */
+    private fun usePersianByDefault() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val p = getSharedPreferences("ui", MODE_PRIVATE)
+        if (p.getBoolean("language_initialized", false)) return
+        val locales = getSystemService(LocaleManager::class.java)
+        if (locales.applicationLocales.isEmpty) locales.applicationLocales = LocaleList.forLanguageTags("fa")
+        p.edit().putBoolean("language_initialized", true).apply()
     }
 
     fun deviceName(): String = runCatching { Settings.Global.getString(contentResolver, "device_name") }.getOrNull()?.takeIf { it.isNotBlank() } ?: Build.MODEL
