@@ -73,18 +73,3 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20260814")
 }
-
-// Bundle Vazirmatn locally so Persian text never depends on a network font download.
-val decodeVazirmatn by tasks.registering {
-    val source = rootProject.file("fonts/Vazirmatn-Regular.ttf.b64")
-    val output = layout.buildDirectory.file("generated/res/vazirmatn/font/vazirmatn_regular.ttf")
-    inputs.file(source)
-    outputs.file(output)
-    doLast {
-        val target = output.get().asFile
-        target.parentFile.mkdirs()
-        target.writeBytes(java.util.Base64.getMimeDecoder().decode(source.readText()))
-    }
-}
-android.sourceSets.getByName("main").res.srcDir(layout.buildDirectory.dir("generated/res/vazirmatn"))
-tasks.named("preBuild").configure { dependsOn(decodeVazirmatn) }
