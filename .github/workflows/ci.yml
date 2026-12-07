@@ -51,10 +51,10 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "dist/Tether-A54-$v-debug-signed.apk"
           cp android/client/build/outputs/apk/release/client-release.apk "dist/Tether-Client-$v-debug-signed.apk"
       - name: APKs for testers
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/wifi-transport')
         uses: actions/upload-artifact@v7
         with:
-          name: tether-apks-debug-signed
+          name: tether-wifi-apks-debug-signed
           path: dist/*.apk
           retention-days: 30
           if-no-files-found: error
