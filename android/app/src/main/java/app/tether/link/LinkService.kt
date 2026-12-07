@@ -14,6 +14,8 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.provider.Settings
@@ -29,6 +31,8 @@ import org.json.JSONObject
 class LinkService : Service() {
     private lateinit var app: TetherApp
     private var ble: BlePeripheral? = null
+    private var wifiServer: WifiServer? = null
+    private var wifiRegistration: NsdManager.RegistrationListener? = null
     private val uiListener: () -> Unit = { updateNotification() }
 
     override fun onCreate() {
@@ -98,6 +102,7 @@ class LinkService : Service() {
         runCatching { unregisterReceiver(aclReceiver) }
         LinkLog.add("service stopped")
         ble?.stop()
+        stopWifiTransport()
         super.onDestroy()
     }
 
@@ -181,6 +186,7 @@ class LinkService : Service() {
         val req = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
         cm.registerNetworkCallback(req, object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                startWifiTransport()
                 Thread {
                     if (Adb.hasSecureSettings(this@LinkService)) {
                         val wasOn = Settings.Global.getInt(contentResolver, "adb_wifi_enabled", 0) == 1
@@ -199,8 +205,53 @@ class LinkService : Service() {
                 }.start()
             }
             // Clients learn at once that the helper now cannot start (status helper.why, issues #26, #29).
-            override fun onLost(network: Network) { Thread { Thread.sleep(1500); app.hub.pushStatus() }.start() }
+            override fun onLost(network: Network) { stopWifiTransport(); Thread { Thread.sleep(1500); app.hub.pushStatus() }.start() }
         })
+    }
+
+
+    /**
+     * Local-LAN listener for the Android host. NSD only advertises an address/port; the existing
+     * Tether ECDH handshake still authenticates every connecting client before any data is trusted.
+     */
+    @Synchronized private fun startWifiTransport() {
+        if (wifiServer?.isRunning != true) {
+            wifiServer = WifiServer(onTransport = { app.hub.onTransport(it) }, onError = { LinkLog.add(it) }).also { it.start() }
+        }
+        if (wifiRegistration != null) return
+        val manager = getSystemService(NsdManager::class.java) ?: return
+        val info = NsdServiceInfo().apply {
+            serviceName = "Tether-" + Build.MODEL.take(20)
+            serviceType = WIFI_SERVICE_TYPE
+            port = WifiServer.DEFAULT_PORT
+        }
+        val listener = object : NsdManager.RegistrationListener {
+            override fun onServiceRegistered(serviceInfo: NsdServiceInfo) {
+                LinkLog.add("Wi-Fi service advertised")
+            }
+            override fun onRegistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                LinkLog.add("Wi-Fi service advertisement failed: $errorCode")
+                wifiRegistration = null
+            }
+            override fun onServiceUnregistered(serviceInfo: NsdServiceInfo) {
+                LinkLog.add("Wi-Fi service advertisement stopped")
+            }
+            override fun onUnregistrationFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+                LinkLog.add("Wi-Fi service unregistration failed: $errorCode")
+            }
+        }
+        wifiRegistration = listener
+        runCatching { manager.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener) }
+            .onFailure { wifiRegistration = null; LinkLog.add("Wi-Fi service registration error: " + it.message) }
+    }
+
+    @Synchronized private fun stopWifiTransport() {
+        wifiRegistration?.let { listener ->
+            runCatching { getSystemService(NsdManager::class.java)?.unregisterService(listener) }
+            wifiRegistration = null
+        }
+        wifiServer?.stop()
+        wifiServer = null
     }
 
     private fun notification(): Notification {
@@ -236,6 +287,7 @@ class LinkService : Service() {
     companion object {
         const val TAG = "Tether"
         const val NOTIF_LINK = 10
+        private const val WIFI_SERVICE_TYPE = "_tether._tcp."
         @Volatile var running: LinkService? = null
 
         fun start(ctx: Context) {
