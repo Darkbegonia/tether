@@ -3,7 +3,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, wifi-transport]
   pull_request:
 permissions:
   contents: read
@@ -44,7 +44,7 @@ jobs:
           path: android/*/build/reports/
       # A build for testers without a release: debug-signed (CI has no release key), kept 30 days.
       - name: Name the APKs
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/wifi-transport')
         run: |
           v=$(tr -d '[:space:]' < VERSION)-${GITHUB_SHA::7}
           mkdir -p dist
