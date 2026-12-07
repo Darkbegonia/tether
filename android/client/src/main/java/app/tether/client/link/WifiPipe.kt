@@ -17,6 +17,8 @@ class WifiPipe(
 ) : Pipe {
     override val label: String = "wifi-tcp"
     private val closed = AtomicBoolean(false)
+    private val started = AtomicBoolean(false)
+    @Volatile private var writerThread: Thread? = null
     private val queuedBytes = AtomicInteger(0)
     private val writes = ArrayBlockingQueue<ByteArray>(MAX_QUEUED_WRITES)
     private val input = socket.getInputStream()
@@ -31,6 +33,7 @@ class WifiPipe(
 
     /** Starts independent reader and writer loops. Call once after constructing the pipe. */
     fun start() {
+        if (!started.compareAndSet(false, true) || closed.get()) return
         Thread({
             val buffer = ByteArray(8192)
             try {
@@ -45,15 +48,17 @@ class WifiPipe(
             } catch (e: Exception) {
                 finish("Wi-Fi receive callback failed: ${e.message}")
             }
-        }, "wifi-tcp-rx").start()
+        }, "wifi-tcp-rx").apply { isDaemon = true }.start()
 
-        Thread({
+        writerThread = Thread({
             try {
                 while (!closed.get()) {
                     val bytes = writes.take()
                     try {
-                        output.write(bytes)
-                        output.flush()
+                        if (!closed.get()) {
+                            output.write(bytes)
+                            output.flush()
+                        }
                     } finally {
                         queuedBytes.addAndGet(-bytes.size)
                     }
@@ -63,7 +68,7 @@ class WifiPipe(
             } catch (e: IOException) {
                 finish("Wi-Fi write failed: ${e.message}")
             }
-        }, "wifi-tcp-tx").start()
+        }, "wifi-tcp-tx").apply { isDaemon = true; start() }
     }
 
     override fun write(bytes: ByteArray) {
@@ -81,6 +86,9 @@ class WifiPipe(
     private fun finish(reason: String) {
         if (!closed.compareAndSet(false, true)) return
         runCatching { socket.close() }
+        writerThread?.interrupt()
+        writes.clear()
+        queuedBytes.set(0)
         onClosed(reason)
     }
 
