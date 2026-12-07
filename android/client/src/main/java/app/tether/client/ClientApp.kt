@@ -6,6 +6,10 @@ import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.graphics.Typeface
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
 import android.os.LocaleList
 import android.provider.Settings
 import android.telephony.PhoneNumberUtils
@@ -51,6 +55,7 @@ private const val PDI = 0x2069
 
 /** Wires the link, the synced state, calls, call audio and notifications together. */
 class ClientApp : Application(), LinkEvents {
+    val uiTypeface: Typeface by lazy { loadUiTypeface() }
     lateinit var identity: Identity; private set
     lateinit var journal: LinkJournal; private set
     lateinit var link: BleCentral; private set
@@ -80,6 +85,7 @@ class ClientApp : Application(), LinkEvents {
     override fun onCreate() {
         super.onCreate()
         usePersianByDefault()
+        applyTypefaceToActivities()
         identity = Identity(this)
         journal = LinkJournal(filesDir)
         notifier = Notifier(this)
@@ -113,6 +119,38 @@ class ClientApp : Application(), LinkEvents {
         Thread({ runCatching { OpusCodec().apply { repeat(200) { i -> encode(ShortArray(320) { ((it * 37 + i) % 2000 - 1000).toShort() }).forEach { f -> decode(f) } } } } }, "opus-warmup")
             .apply { priority = Thread.MIN_PRIORITY }.start()
         if (identity.isPaired && hasLinkPermissions()) LinkService.start(this)
+    }
+
+    private fun loadUiTypeface(): Typeface = runCatching {
+        val file = File(cacheDir, "Vazirmatn-Regular.ttf")
+        if (!file.exists() || file.length() == 0L) {
+            val encoded = assets.open("Vazirmatn-Regular.ttf.b64").bufferedReader().use { it.readText() }
+            file.writeBytes(android.util.Base64.decode(encoded, android.util.Base64.DEFAULT))
+        }
+        Typeface.createFromFile(file)
+    }.getOrDefault(Typeface.DEFAULT)
+
+    private fun applyUiTypeface(view: View) {
+        if (view is TextView && view.typeface != Typeface.MONOSPACE) {
+            view.typeface = Typeface.create(uiTypeface, view.typeface?.style ?: Typeface.NORMAL)
+        }
+        if (view is ViewGroup) for (i in 0 until view.childCount) applyUiTypeface(view.getChildAt(i))
+    }
+
+    private fun applyTypefaceToActivities() {
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: android.app.Activity, state: android.os.Bundle?) {
+                activity.window?.decorView?.post { activity.window?.decorView?.let(::applyUiTypeface) }
+            }
+            override fun onActivityResumed(activity: android.app.Activity) {
+                activity.window?.decorView?.post { activity.window?.decorView?.let(::applyUiTypeface) }
+            }
+            override fun onActivityStarted(activity: android.app.Activity) {}
+            override fun onActivityPaused(activity: android.app.Activity) {}
+            override fun onActivityStopped(activity: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
+            override fun onActivityDestroyed(activity: android.app.Activity) {}
+        })
     }
 
     /** Select Persian on first launch; Android's per-app language choice can be changed afterwards. */
