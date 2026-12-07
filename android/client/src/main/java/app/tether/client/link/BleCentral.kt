@@ -414,7 +414,7 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
         h.removeCallbacks(wifiFallback)
     }
 
-    private val wifiFallback = Runnable {
+    private val wifiFallback: Runnable = Runnable {
         wifiFallbackScheduled = false
         if (identity.isPaired && session?.isUp != true && !wifiConnecting) {
             wifiWaitExpired = true
@@ -437,7 +437,7 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
         }
     }
 
-    private val wifiDiscoveryListener = object : NsdManager.DiscoveryListener {
+    private val wifiDiscoveryListener: NsdManager.DiscoveryListener = object : NsdManager.DiscoveryListener {
         override fun onDiscoveryStarted(serviceType: String) { }
         override fun onServiceFound(serviceInfo: NsdServiceInfo) {
             h.post {
@@ -467,7 +467,7 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
         }
     }
 
-    private val wifiResolveListener = object : NsdManager.ResolveListener {
+    private val wifiResolveListener: NsdManager.ResolveListener = object : NsdManager.ResolveListener {
         override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
             h.post {
                 wifiResolving = false
