@@ -958,6 +958,20 @@ class MainActivity : Activity() {
             isSelected = isPicked
             contentDescription = listOfNotNull(if (isPicked) getString(R.string.recents_selected, 1) else null, who, if (unread) getString(R.string.unread_n, c.unread) else null,
                 preview, listDate(c.last.date)).joinToString(", ")
+            // Make the complete conversation row an explicit touch target; some Android skins otherwise only
+            // highlight the row and do not dispatch ListView's item click from its nested layout.
+            isClickable = true
+            isFocusable = true
+            foreground = android.graphics.drawable.RippleDrawable(rippleColor(R.color.accent), null,
+                GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(col(R.color.text)) })
+            setOnClickListener {
+                if (pickedChats != null) toggleChat(c.thread) else openThread(c.address, c.thread)
+            }
+            setOnLongClickListener {
+                if (pickedChats == null) pickedChats = LinkedHashSet()
+                toggleChat(c.thread)
+                true
+            }
         }
     }
 
