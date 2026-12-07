@@ -129,6 +129,14 @@ class ThreadScreenTest {
         assertNull("copying ends selecting", Screens.byDesc(Screens.root(a), s(R.string.recents_selected, 1)))
     }
 
+    @Test fun aSelectedMessageCanBeEditedIntoANewDraft() {
+        Screens.longTap(bubble("Hello from Ada"))
+        tap(byDesc(a, s(R.string.edit_and_resend)))
+        val composer = Screens.all(Screens.root(a)).filterIsInstance<EditText>().single()
+        assertEquals("Hello from Ada, see https://example.org", composer.text.toString())
+        assertNull("editing ends selection", Screens.byDesc(Screens.root(a), s(R.string.recents_selected, 1)))
+    }
+
     @Test fun onlyAnIncomingCodeOffersOneTapCopy() {
         ClientFixture.receiveSms(31, ADA_THREAD, ADA, "کد تأیید شما: ۰۱۲-۳۴۵")
         ClientFixture.receiveSms(32, ADA_THREAD, ADA, "Your code is 482913", box = 2)
