@@ -393,13 +393,24 @@ class ClientStateTest {
         assertTrue(s.outbox.isEmpty())
     }
 
-    @Test fun aRefusedDeleteSaysSoAndResyncsInFull() {
+    @Test fun aDeleteWaitsForThePhoneAndOnlyRemovesConfirmedRows() {
+        batch(sms(1), sms(2))
+        s.deleteMessages(listOf(1))
+        assertEquals("no optimistic removal", listOf(1L, 2L), s.sms.map { it.id })
+        val request = link.last(T.SMS_DELETE)
+        assertEquals(listOf(1L), listOf(request.b.getJSONArray("ids").getLong(0)))
+        rx(T.SMS_DELETED, JSONObject().put("ok", true).put("ids", JSONArray(listOf(1L))), re = request.id)
+        assertEquals("only the confirmed id is removed", listOf(2L), s.sms.map { it.id })
+    }
+
+    @Test fun aRefusedDeleteSaysSoAndKeepsTheMessageVisible() {
         batch(sms(1))
         s.deleteMessages(listOf(1))
-        assertTrue(s.sms.isEmpty())
+        assertEquals("the row stays until the host confirms", 1, s.sms.size)
         rx(T.SMS_DELETED, JSONObject().put("ok", false).put("err", "no"))
         assertEquals(Problem(Problem.NOT_DELETED, "no"), s.problem)
-        assertEquals("the full sync brings the row back", 0L, link.last(T.SYNC).b.getLong("sms"))
+        assertEquals("failed deletion never hides the row", 1, s.sms.size)
+        assertEquals("a full sync still verifies provider state", 0L, link.last(T.SYNC).b.getLong("sms"))
     }
 
     @Test fun recentsDeleteAndClear() {
