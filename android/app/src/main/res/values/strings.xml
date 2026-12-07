@@ -233,7 +233,7 @@
     <string name="ui_step_perms_title">Allow what Tether needs</string>
     <string name="ui_step_perms_body">Phone, texts, contacts, call log, nearby devices and notifications. Tether passes them to your iPhone and nowhere else.</string>
     <string name="ui_step_dialer_title">Make Tether the default phone app</string>
-    <string name="ui_step_dialer_body">So you can control this phone's calls from the client.</string>
+    <string name="ui_step_dialer_body">So you can control this phone\\'s calls from the client.</string>
     <string name="ui_step_sms_title">Make Tether the default SMS app</string>
     <string name="ui_step_sms_body">Android will deliver incoming SMS directly to Tether, allowing it to store, mark read and delete texts. MMS is not supported yet.</string>
     <string name="sms_role_unavailable">The default SMS role is unavailable on this Android version.</string>
