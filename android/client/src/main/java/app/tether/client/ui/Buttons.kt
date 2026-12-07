@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import app.tether.client.ClientApp
 import app.tether.client.R
 
 /**
@@ -67,7 +68,7 @@ fun Context.icon(iconId: Int, colorId: Int, sizeDp: Int = 24): Drawable =
 fun Context.button(t: CharSequence, look: Look = Look.FILLED, colorId: Int = R.color.accent, iconId: Int? = null,
                    onClick: () -> Unit) = ButtonView(this).apply {
     text = t; textSize = 15f; isAllCaps = false; gravity = Gravity.CENTER
-    setTypeface((applicationContext as? app.tether.client.ClientApp)?.uiTypeface ?: typeface, android.graphics.Typeface.BOLD)
+    setTypeface((applicationContext as? ClientApp)?.uiTypeface ?: typeface, android.graphics.Typeface.BOLD)
     maxLines = 2; ellipsize = TextUtils.TruncateAt.END
     val fg = if (look == Look.FILLED) R.color.background else colorId
     setTextColor(col(fg))
