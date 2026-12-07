@@ -23,11 +23,15 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.ParcelUuid
 import android.os.SystemClock
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
 import app.tether.core.AudioFrame
 import app.tether.core.Message
 import app.tether.core.PairingCode
 import org.json.JSONObject
 import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.util.UUID
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -59,6 +63,12 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
     private val thread = HandlerThread("link").apply { start() }
     private val h = Handler(thread.looper)
     private val manager = ctx.getSystemService(BluetoothManager::class.java)
+    private val nsd = ctx.getSystemService(NsdManager::class.java)
+    private var wifiDiscovering = false
+    private var wifiResolving = false
+    private var wifiConnecting = false
+    private var wifiFallbackScheduled = false
+    private var wifiWaitExpired = false
     private val adapter: BluetoothAdapter? get() = manager?.adapter
     private val policy = ClientLinkPolicy()
 
@@ -174,10 +184,19 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
     private fun log(s: String) = events.log(s)
 
     private fun startIfReady() {
+        if (!identity.isPaired) { setState(State.UNPAIRED); return }
+        startWifiDiscovery()
+        if (!wifiWaitExpired) {
+            if (!wifiFallbackScheduled) {
+                wifiFallbackScheduled = true
+                h.postDelayed(wifiFallback, WIFI_PREFERENCE_MS)
+            }
+            setState(State.SEARCHING)
+            return
+        }
         val a = adapter
         if (a == null || !a.isEnabled) { setState(State.OFF); return }
-        if (!identity.isPaired) { setState(State.UNPAIRED); return }
-        if (gatt != null) return   // connecting or connected
+        if (gatt != null || session?.isUp == true || wifiConnecting) return   // connecting or connected
         // The address it was last reached at, twice: it may have rotated since (the service scan finds it then).
         identity.lastAddress?.takeIf { pairing == null && knownTries < 2 && BluetoothAdapter.checkBluetoothAddress(it) }?.let { addr ->
             knownTries++
@@ -219,7 +238,7 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
     }
 
     private fun discovered(d: BluetoothDevice, rssi: Int) {
-        if (!identity.isPaired) return
+        if (!identity.isPaired || session?.isUp == true || transport != "none") return
         val cur = gatt
         if (cur != null) {
             if (gattConnected || cur.device.address == d.address) return
@@ -377,6 +396,114 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
         if (!writeCccd(g, tx)) failAndRetry("GATT subscribe refused")
     }
 
+    // ------------------------------------------------------------------ local Wi-Fi discovery
+
+    private val wifiFallback = Runnable {
+        wifiFallbackScheduled = false
+        if (identity.isPaired && session?.isUp != true && !wifiConnecting) {
+            wifiWaitExpired = true
+            log("Wi-Fi discovery timed out; falling back to Bluetooth")
+            startIfReady()
+        }
+    }
+
+    private fun startWifiDiscovery() {
+        val manager = nsd ?: return
+        if (wifiDiscovering || !identity.isPaired) return
+        val listener = wifiDiscoveryListener
+        runCatching {
+            manager.discoverServices(WIFI_SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
+            wifiDiscovering = true
+            log("searching for the host on local Wi-Fi")
+        }.onFailure {
+            log("Wi-Fi discovery could not start: " + it.message)
+            h.postDelayed({ if (identity.isPaired) startWifiDiscovery() }, 5_000)
+        }
+    }
+
+    private val wifiDiscoveryListener = object : NsdManager.DiscoveryListener {
+        override fun onDiscoveryStarted(serviceType: String) { }
+        override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+            h.post {
+                if (!identity.isPaired || session?.isUp == true || transport != "none" || wifiResolving || wifiConnecting) return@post
+                if (serviceInfo.serviceType != WIFI_SERVICE_TYPE) return@post
+                wifiResolving = true
+                runCatching { nsd?.resolveService(serviceInfo, wifiResolveListener) }
+                    .onFailure { wifiResolving = false; log("Wi-Fi service resolve failed: " + it.message) }
+            }
+        }
+        override fun onServiceLost(serviceInfo: NsdServiceInfo) { }
+        override fun onDiscoveryStopped(serviceType: String) { wifiDiscovering = false }
+        override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+            wifiDiscovering = false
+            runCatching { nsd?.stopServiceDiscovery(this) }
+            log("Wi-Fi discovery failed: $errorCode")
+        }
+        override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
+            runCatching { nsd?.stopServiceDiscovery(this) }
+        }
+    }
+
+    private val wifiResolveListener = object : NsdManager.ResolveListener {
+        override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
+            h.post { wifiResolving = false; log("Wi-Fi host resolve failed: $errorCode") }
+        }
+        override fun onServiceResolved(serviceInfo: NsdServiceInfo) {
+            val host = serviceInfo.host ?: run { h.post { wifiResolving = false }; return }
+            val port = serviceInfo.port
+            h.post {
+                wifiResolving = false
+                if (!identity.isPaired || session?.isUp == true || transport != "none" || wifiConnecting) return@post
+                h.removeCallbacks(wifiFallback)
+                wifiFallbackScheduled = false
+                wifiWaitExpired = true
+                wifiConnecting = true
+                log("connecting to host over Wi-Fi")
+                Thread({
+                    val socket = runCatching {
+                        Socket().apply {
+                            tcpNoDelay = true
+                            keepAlive = true
+                            connect(InetSocketAddress(host, port), WIFI_CONNECT_TIMEOUT_MS)
+                        }
+                    }.getOrElse {
+                        h.post {
+                            wifiConnecting = false
+                            log("Wi-Fi connection failed: " + it.message)
+                            wifiWaitExpired = false
+                            startIfReady()
+                        }
+                        return@Thread
+                    }
+                    h.post {
+                        wifiConnecting = false
+                        if (!identity.isPaired || session?.isUp == true || transport != "none" || gattConnected) {
+                            runCatching { socket.close() }
+                            return@post
+                        }
+                        openWifiSession(socket)
+                    }
+                }, "wifi-tcp-connect").start()
+            }
+        }
+    }
+
+    private fun openWifiSession(socket: Socket) {
+        val peer = identity.peerKey ?: run { runCatching { socket.close() }; return }
+        transport = "wifi-tcp"
+        setState(State.HANDSHAKING)
+        var active: CentralSession? = null
+        val pipe = WifiPipe(socket,
+            onBytes = { bytes, count -> active?.received(bytes, 0, count) },
+            onClosed = { reason -> h.post { active?.takeIf { session === it }?.let { failAndRetry(reason) } } })
+        val s = CentralSession(identity.keyPair, peer, pairing?.token, pipe, sessionListener,
+            now = { SystemClock.elapsedRealtime() })
+        active = s
+        session = s
+        pipe.start()
+        s.start()
+    }
+
     // ------------------------------------------------------------------ session
 
     private fun openSession(name: String, pipe: Pipe) {
@@ -396,6 +523,8 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
                 if (pairing != null) { pairing = null; log("paired") }
                 gatt?.let { identity.lastAddress = it.device.address }
                 stopScan()
+                h.removeCallbacks(wifiFallback)
+                wifiFallbackScheduled = false
                 settingUp = false
                 h.removeCallbacks(setupWatchdog)
                 h.removeCallbacks(retry)
@@ -454,6 +583,8 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
     }
 
     private fun reconnect(next: ClientLinkPolicy.Next) {
+        wifiWaitExpired = false
+        startWifiDiscovery()
         val ms = (next as? ClientLinkPolicy.Next.Reconnect)?.afterMs ?: 0
         h.removeCallbacks(retry)
         if (ms == 0L) { log("reconnecting at once"); h.postDelayed(retry, 300) }
@@ -476,6 +607,7 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
         opening?.let { runCatching { it.close() } }; opening = null
         gattPipe?.close(); gattPipe = null
         transport = "none"
+        wifiConnecting = false
         settingUp = false
         silenceSince = 0
         if (wasUp) events.onDown()
@@ -618,6 +750,9 @@ class BleCentral(private val ctx: Context, private val identity: Identity, priva
         val WAKE_CHAR: UUID = UUID.fromString("9A3F1C52-7E0B-4D8A-B1E6-2C5D4F7A8E31")
         val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
         const val TICK_MS = 5_000L
+        private const val WIFI_SERVICE_TYPE = "_tether._tcp."
+        private const val WIFI_PREFERENCE_MS = 3_500L
+        private const val WIFI_CONNECT_TIMEOUT_MS = 5_000
         fun short(addr: String) = "…" + addr.takeLast(5)
     }
 }
