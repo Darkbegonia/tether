@@ -123,6 +123,7 @@
     <string name="selftest">Audio self-test</string>
     <string name="send">Send</string>
     <string name="send_again">Send again</string>
+    <string name="edit_and_resend">Edit &amp; resend</string>
     <string name="sending">Sending…</string>
     <string name="share_vpn">Share VPN</string>
     <string name="sim">SIM</string>
