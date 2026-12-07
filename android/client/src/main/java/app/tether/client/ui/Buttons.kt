@@ -216,7 +216,7 @@ class TabView(ctx: Context, iconId: Int, private val name: String, onClick: () -
         val c = if (selected) R.color.accent else R.color.muted
         iconView.setImageDrawable(context.icon(iconRes, c))
         text.setTextColor(context.col(if (selected) R.color.text else R.color.muted))
-        text.setTypeface(null, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+        text.setTypeface(text.typeface, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         pill.background = if (selected) GradientDrawable().apply {
             cornerRadius = context.dp(15).toFloat(); setColor(context.col(R.color.accent)); alpha = 0x38
         } else null
