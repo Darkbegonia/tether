@@ -1393,7 +1393,7 @@ class Hub(private val app: TetherApp) : ConnectionListener {
 
         private fun startHelper(rate: Int, inject: String) {
             helperRate = rate
-            val mem = null
+            val mem: LocalMutes.Memory? = null
             telecomWanted = false
             lastUplinkSeen = null
             lastMicSeen = null
