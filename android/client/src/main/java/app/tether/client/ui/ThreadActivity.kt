@@ -89,7 +89,11 @@ class ThreadActivity : Activity() {
             override fun onScrollStateChanged(v: android.widget.AbsListView, state: Int) {}
             override fun onScroll(v: android.widget.AbsListView, first: Int, visible: Int, total: Int) = updatePinned()
         })
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(6), dp(8), dp(8)) }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(8), dp(10), dp(8)); minimumHeight = dp(60)
+            background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(col(R.color.surface)) }
+        }
         // The SIM this text goes out on (dual-SIM phones only): tap to choose.
         simButton = button("", Look.TONAL) { pickSim() }.apply {
             textSize = 13f; setPadding(dp(14), dp(4), dp(14), dp(4))
