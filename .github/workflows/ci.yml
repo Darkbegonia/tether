@@ -2,6 +2,7 @@
 # scan's local-config values, which CI does not have). On-device checks are manual: tools/device-test.sh.
 name: CI
 on:
+  workflow_dispatch:
   push:
     branches: [main, wifi-transport]
   pull_request:
@@ -44,7 +45,7 @@ jobs:
           path: android/*/build/reports/
       # A build for testers without a release: debug-signed (CI has no release key), kept 30 days.
       - name: Name the APKs
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/wifi-transport')
+        if: github.ref == 'refs/heads/wifi-transport' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: |
           v=$(tr -d '[:space:]' < VERSION)-${GITHUB_SHA::7}
           mkdir -p dist
