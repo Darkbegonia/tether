@@ -115,7 +115,7 @@ abstract class Screen : Activity() {
     protected fun text(t: CharSequence, size: Float = 14f, colorId: Int = R.color.text, medium: Boolean = false) =
         TextView(this).apply {
             text = t; textSize = size; setTextColor(col(colorId)); textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-            if (medium) setTypeface(typeface, Typeface.BOLD)
+            setTypeface(app.uiTypeface, if (medium) Typeface.BOLD else Typeface.NORMAL)
             setLineSpacing(0f, 1.15f)
         }
 
