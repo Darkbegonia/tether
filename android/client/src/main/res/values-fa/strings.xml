@@ -122,6 +122,7 @@
     <string name="selftest">آزمایش صدا</string>
     <string name="send">ارسال</string>
     <string name="send_again">ارسال دوباره</string>
+    <string name="edit_and_resend">ویرایش و ارسال دوباره</string>
     <string name="sending">در حال ارسال…</string>
     <string name="share_vpn">اشتراک VPN</string>
     <string name="sim">سیم‌کارت</string>
