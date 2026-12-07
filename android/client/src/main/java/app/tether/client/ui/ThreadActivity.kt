@@ -355,7 +355,15 @@ class ThreadActivity : Activity() {
             maxLines = 1; contentDescription = getString(R.string.recents_selected, set.size); setPadding(dp(6), 0, 0, 0) }.weight())
         fun act(iconId: Int, name: String, colorId: Int = R.color.text, onClick: () -> Unit) =
             selBar.addView(iconButton(iconId, name, colorId, onClick = onClick).apply { isEnabled = sel.isNotEmpty(); alpha = if (sel.isEmpty()) 0.38f else 1f })
-        one?.let { m -> act(R.drawable.ic_text_fields, getString(R.string.select_text)) { selectText(m) } }
+        one?.let { m -> act(R.drawable.ic_edit, getString(R.string.edit_and_resend)) {
+            // SMS already sent cannot be edited on the recipient's phone; prepare an editable new draft instead.
+            input.setText(m.body)
+            input.setSelection(input.text.length)
+            stopPicking()
+            input.requestFocus()
+            (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+                ?.showSoftInput(input, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        } }
         one?.takeIf { it.box == 5 }?.let { m -> act(R.drawable.ic_send, getString(R.string.send_again)) {
             s.deleteMessages(listOf(m.id)); s.sendSms(address, m.body, sub); stopPicking() } }
         act(if (allStarred) R.drawable.ic_star else R.drawable.ic_star_border, getString(if (allStarred) R.string.unstar else R.string.star),
