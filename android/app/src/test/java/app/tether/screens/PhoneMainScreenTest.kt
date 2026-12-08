@@ -222,7 +222,7 @@ class PhoneMainScreenTest {
         assertFalse(beforeDaily == dailySw.isChecked)
 
         assertTrue(texts(set).toString(), has(set, s(R.string.ui_language)))
-        assertEquals(7, Screens.all(Screens.root(set)).filterIsInstance<RadioButton>().size)
+        assertEquals(Language.TAGS.size + 1, Screens.all(Screens.root(set)).filterIsInstance<RadioButton>().size)
         for (tag in Language.TAGS) assertTrue(tag, has(set, Language.nativeName(tag)))
         tap(set, Language.nativeName("fa"))
         assertEquals("fa", Language.get(set))
