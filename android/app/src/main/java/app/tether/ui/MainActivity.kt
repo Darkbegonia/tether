@@ -29,6 +29,7 @@ import app.tether.update.UpdateUi
  */
 class MainActivity : Screen() {
     private var dialerRequestMessage: Int? = null
+    private var smsRoleMessage: Int? = null
 
     /** Runtime permissions this Android version knows: Bluetooth ones from 12, notifications from 13. */
     private val perms = (
@@ -75,6 +76,9 @@ class MainActivity : Screen() {
                 getString(R.string.ui_allow), missingPerms().isEmpty()) { requestPermissions(missingPerms(), 1) },
             Step(R.drawable.ic_ui_call, getString(R.string.ui_step_dialer_title), getString(R.string.ui_step_dialer_body),
                 getString(R.string.ui_set_default), app.sims.isDialer()) { requestDialerRole() },
+            *(if (Build.VERSION.SDK_INT >= 29) arrayOf(Step(R.drawable.ic_ui_verified_user,
+                getString(R.string.ui_step_sms_title), getString(R.string.ui_step_sms_body),
+                getString(R.string.ui_set_default), isDefaultSmsApp()) { requestSmsRole() }) else emptyArray()),
             Step(R.drawable.ic_ui_battery_full, getString(R.string.ui_step_battery_title), getString(R.string.ui_step_battery_body),
                 getString(R.string.ui_allow), pm.isIgnoringBatteryOptimizations(packageName)) {
                 startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
@@ -121,6 +125,9 @@ class MainActivity : Screen() {
         content.addView(text(s.body, 14f, R.color.muted), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         s.extra?.let { content.addView(muted(it), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }) }
         if (next == 1 && !app.sims.isDialer()) dialerRequestMessage?.let {
+            content.addView(text(getString(it), 12f, R.color.warn), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        }
+        if (s.title == getString(R.string.ui_step_sms_title)) smsRoleMessage?.let {
             content.addView(text(getString(it), 12f, R.color.warn), LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         }
         // Without Wireless debugging (no Wi-Fi), TCP debugging from a computer does the same.
@@ -327,9 +334,50 @@ class MainActivity : Screen() {
         render()
     }
 
+    private fun isDefaultSmsApp(): Boolean = if (Build.VERSION.SDK_INT >= 29) {
+        getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_SMS) == true
+    } else android.provider.Telephony.Sms.getDefaultSmsPackage(this) == packageName
+
+    @Suppress("DEPRECATION")
+    private fun requestSmsRole() {
+        try {
+            val intent = if (Build.VERSION.SDK_INT >= 29) {
+                val roles = getSystemService(RoleManager::class.java)
+                if (roles == null || !roles.isRoleAvailable(RoleManager.ROLE_SMS)) {
+                    smsRoleMessage = R.string.sms_role_unavailable
+                    render()
+                    return
+                }
+                roles.createRequestRoleIntent(RoleManager.ROLE_SMS)
+            } else {
+                Intent(android.provider.Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT)
+                    .putExtra(android.provider.Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, packageName)
+            }
+            smsRoleMessage = null
+            startActivityForResult(intent, REQUEST_SMS_ROLE)
+        } catch (e: ActivityNotFoundException) {
+            smsRoleMessage = R.string.sms_role_request_failed
+            render()
+        } catch (e: SecurityException) {
+            smsRoleMessage = R.string.sms_role_request_failed
+            render()
+        }
+    }
+
     @Deprecated("The platform role request uses the Activity result API.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_SMS_ROLE) {
+            val held = isDefaultSmsApp()
+            smsRoleMessage = when {
+                held -> null
+                resultCode == Activity.RESULT_OK -> R.string.sms_role_unconfirmed
+                else -> R.string.sms_role_not_granted
+            }
+            render()
+            if (held) app.hub.refresh()
+            return
+        }
         if (requestCode != REQUEST_DIALER_ROLE) return
         val held = app.sims.isDialer()
         Log.i("Tether", "Default dialer request: result=$resultCode held=$held sdk=${Build.VERSION.SDK_INT}")
@@ -340,6 +388,7 @@ class MainActivity : Screen() {
 
     private companion object {
         const val REQUEST_DIALER_ROLE = 2
+        const val REQUEST_SMS_ROLE = 3
         const val PREF_SETUP_LATER = "ui_setup_later"
     }
 }

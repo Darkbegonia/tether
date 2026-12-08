@@ -96,10 +96,10 @@ object LocalMutes {
     }
 
     /** The user's "mute" setting: as [plan], checked until this phone gave an answer that holds for this mute. */
-    fun manualPlan(silence: CallAudio.Silence, memory: Memory?, inject: String? = null): Plan {
-        val p = plan(silence, memory != Memory.BREAKS_UPLINK, check = true, inject = inject)
+    fun manualPlan(silence: CallAudio.Silence, memory: Memory?, inject: String? = null, verify: Boolean = true): Plan {
+        val p = plan(silence, memory != Memory.BREAKS_UPLINK, check = verify, inject = inject)
         if (!p.micMuted) return Plan.NONE
-        return p.copy(check = memory == null || (memory == Memory.UNVERIFIED && !keepWhenBlind(p, silence)))
+        return p.copy(check = verify && (memory == null || (memory == Memory.UNVERIFIED && !keepWhenBlind(p, silence))))
     }
 
     /** After the check found VOICE_UPLINK blind (the mute already undone): put [p]'s mute back, trusting the vendor? */

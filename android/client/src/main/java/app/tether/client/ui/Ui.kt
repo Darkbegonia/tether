@@ -59,7 +59,7 @@ fun Context.upper(t: String) = t.uppercase(resources.configuration.locales[0])
 fun Context.label(t: CharSequence, colorId: Int = R.color.text, size: Float = 15f, bold: Boolean = false) = TextView(this).apply {
     text = t; textSize = size; setTextColor(col(colorId)); setPadding(0, dp(2), 0, dp(2))
     textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-    if (bold) setTypeface(typeface, Typeface.BOLD)
+    setTypeface((applicationContext as? ClientApp)?.uiTypeface ?: typeface, if (bold) Typeface.BOLD else Typeface.NORMAL)
 }
 
 fun Context.round(colorId: Int, sizeDp: Int) = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(col(colorId)); setSize(dp(sizeDp), dp(sizeDp)) }

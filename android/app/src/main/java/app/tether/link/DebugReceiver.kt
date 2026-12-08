@@ -161,7 +161,7 @@ class DebugReceiver : BroadcastReceiver() {
         "test_sms_delete" -> {
             val arg = intent.getStringExtra("what") ?: ""
             val thread = arg.removePrefix("thread:").toLongOrNull()?.takeIf { arg.startsWith("thread:") }
-            val ids = if (thread != null) app.sms.idsIn(thread) else listOfNotNull(arg.toLongOrNull())
+            val ids = if (thread != null) app.sms.idsIn(thread) ?: emptyList() else listOfNotNull(arg.toLongOrNull())
             val rows = ids.chunked(200).flatMap { ch -> app.sms.query("_id IN (${ch.joinToString(",")})", null, "_id ASC", 1000) }
             if (rows.isEmpty() || rows.any { !isTestNumber(it.addr) }) "refused: not only test rows (${rows.size} rows)"
             else app.hub.applySmsDelete(if (thread != null) emptyList() else ids, thread)

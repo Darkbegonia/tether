@@ -128,6 +128,14 @@ class LocalMutesTest {
         assertEquals(LocalMutes.Plan.NONE, LocalMutes.manualPlan(Silence.SAMSUNG, Memory.BREAKS_UPLINK))
     }
 
+    @Test fun forcedHostMuteDoesNotAutoUnmuteAfterAnUplinkCheck() {
+        val samsung = LocalMutes.manualPlan(Silence.SAMSUNG, null, verify = false)
+        assertTrue(samsung.vendorMic)
+        assertFalse(samsung.telecomMic)
+        assertFalse(samsung.check)
+        assertEquals("full", LocalMutes.silent(samsung, ok = true))
+    }
+
     @Test fun memoryWireNames() {
         assertEquals(Memory.UNVERIFIED, Memory.of("unverified"))
         assertEquals(Memory.BREAKS_UPLINK, Memory.of("muted-locally-fixed"))

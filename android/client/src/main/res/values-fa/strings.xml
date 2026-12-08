@@ -122,6 +122,7 @@
     <string name="selftest">آزمایش صدا</string>
     <string name="send">ارسال</string>
     <string name="send_again">ارسال دوباره</string>
+    <string name="edit_and_resend">ویرایش و ارسال دوباره</string>
     <string name="sending">در حال ارسال…</string>
     <string name="share_vpn">اشتراک VPN</string>
     <string name="sim">سیم‌کارت</string>
@@ -136,6 +137,11 @@
     <string name="tab_contacts">مخاطبین</string>
     <string name="tab_keypad">صفحه‌کلید</string>
     <string name="tab_link">اتصال</string>
+    <string name="default_sms_hint">با پیش‌فرض کردن تتر در این گوشیِ بدون سیم‌کارت، لینک‌های پیامکی در گفت‌وگوی تتر باز می‌شوند؛ ارسال از سیم‌کارت گوشی اول انجام می‌شود. دریافت پیامک روی گوشی دوم و MMS محلی پشتیبانی نمی‌شود.</string>
+    <string name="default_sms_set">تنظیم به‌عنوان پیام‌رسان پیش‌فرض</string>
+    <string name="default_sms_unavailable">این دستگاه امکان انتخاب تتر به‌عنوان برنامه پیامک پیش‌فرض را نداد.</string>
+    <string name="host_mic_disabled_notice">میکروفون گوشی سیم‌کارت‌دار در این تماس غیرفعال است؛ میکروفون این گوشی برای صحبت فعال می‌ماند.</string>
+    <string name="host_mic_not_disabled_notice">هشدار: میکروفون گوشی سیم‌کارت‌دار هنوز در مسیر تماس است؛ احتمال اکو وجود دارد.</string>
     <string name="tab_messages">پیام‌ها</string>
     <string name="tab_recents">اخیر</string>
     <string name="text_message">پیامک</string>

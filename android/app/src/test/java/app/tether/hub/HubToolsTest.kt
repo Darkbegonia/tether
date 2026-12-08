@@ -157,16 +157,16 @@ class HubToolsTest {
         assertTrue(t.none(T.SELFTEST_RESULT, 500))
     }
 
-    @Test fun theMicSettingChangesAndIsAnsweredWithAStatus() {
+    @Test fun theSimPhoneMicrophoneStaysMutedForEveryClientSetting() {
         val c = FakeClient(app).connect()
         c.await(T.STATUS)
         c.clear(); c.send(T.AUDIO_SET, JSONObject().put("mic", "mute"), id = null)
         assertEquals("mute", c.await(T.STATUS).b.getJSONObject("helper").getString("mic"))
-        c.clear(); c.send(T.AUDIO_SET, JSONObject().put("micMute", false), id = null)   // an older client's switch
-        assertEquals("auto", c.await(T.STATUS).b.getJSONObject("helper").getString("mic"))
+        c.clear(); c.send(T.AUDIO_SET, JSONObject().put("micMute", false), id = null)   // older client cannot reopen the SIM mic
+        assertEquals("mute", c.await(T.STATUS).b.getJSONObject("helper").getString("mic"))
         val t = FakeClient(app, dry = true).connect()
         t.clear(); t.send(T.AUDIO_SET, JSONObject().put("mic", "open"), id = null)
-        assertEquals("a test client's setting is not applied", "auto", t.await(T.STATUS).b.getJSONObject("helper").getString("mic"))
+        assertEquals("a test client's setting is not applied", "mute", t.await(T.STATUS).b.getJSONObject("helper").getString("mic"))
     }
 
     @Test fun unpairForgetsTheClientAndEndsItsLinkButNotForATestClient() {

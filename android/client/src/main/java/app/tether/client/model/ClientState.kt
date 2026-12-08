@@ -195,17 +195,23 @@ class ClientState(private val link: LinkPort, private val fx: Effects) {
         // A conversation that only exists here (texts still waiting to be sent) needs no phone.
         if (thread < 0 || sms.none { it.thread == thread && it.id > 0 }) { applyDeleted(emptyList(), thread); return }
         if (!requireLink()) return
-        link.send(T.SMS_DELETE, JSONObject().put("thread", thread), expectReply = true)
-        applyDeleted(emptyList(), thread)   // at once; the phone's answer confirms (or the next sync restores)
+        // Wait for sms.deleted: never hide the conversation before the Android phone confirms the provider write.
+        if (link.send(T.SMS_DELETE, JSONObject().put("thread", thread), expectReply = true) == 0) {
+            problem = Problem(Problem.NOT_DELETED); fx.changed()
+        }
     }
 
     fun deleteMessages(ids: List<Long>) {
         val real = ids.filter { it > 0 }
+        val local = ids.filter { it <= 0 }
         if (real.isNotEmpty()) {
             if (!requireLink()) return
-            link.send(T.SMS_DELETE, JSONObject().put("ids", JSONArray(real)), expectReply = true)
+            // Real SMS rows are removed only after the host confirms which ids the Android provider deleted.
+            if (link.send(T.SMS_DELETE, JSONObject().put("ids", JSONArray(real)), expectReply = true) == 0) {
+                problem = Problem(Problem.NOT_DELETED); fx.changed(); return
+            }
         }
-        applyDeleted(ids, null)
+        if (local.isNotEmpty()) applyDeleted(local, null)
     }
 
     private fun applyDeleted(ids: List<Long>, thread: Long?) {

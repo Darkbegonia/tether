@@ -113,6 +113,15 @@
     <string name="mic_mute_unsupported">روشن، اما روی این گوشی به کار نمی‌رود: اینجا بی‌صدا کردن میکروفون در اندروید صدای شما را هم برای طرف مقابل قطع می‌کند، پس میکروفون گوشی در تماس روشن می‌ماند.</string>
     <string name="mic_mute_blocked">روشن، اما روی این گوشی به کار نمی‌رود: بی‌صدا کردن میکروفون صدای شما را برای طرف مقابل قطع کرد. برای امتحان دوباره، آن را خاموش و روشن کنید.</string>
     <string name="helper_capture">دریافت %1$s</string>
+    <string name="mic_host_off_title">میکروفون گوشی سیم‌کارت‌دار غیرفعال</string>
+    <string name="mic_host_off_sub">در تماس‌های منتقل‌شده، تتر میکروفون گوشی اول را قطع می‌کند تا صدای بلندگوی گوشی دوم دوباره وارد تماس نشود.</string>
+    <string name="mic_host_unavailable">این گوشی امکان قطع مستقل میکروفون را تأیید نکرده است.</string>
+    <string name="mic_host_unavailable_sub">اگر مسیر سخت‌افزاری سامسونگ روی این مدل پشتیبانی نشود، ممکن است میکروفون گوشی اول همچنان فعال بماند.</string>
+    <string name="mic_host_state_muted">وضعیت فعلی: میکروفون گوشی اول قطع است.</string>
+    <string name="mic_host_state_redirected">وضعیت فعلی: میکروفون گوشی اول از مسیر تماس خارج شده است.</string>
+    <string name="mic_host_state_open">هشدار: میکروفون گوشی اول هنوز در مسیر تماس است.</string>
+    <string name="mic_host_state_pending">با شروع تماس منتقل‌شده، وضعیت میکروفون بررسی می‌شود.</string>
+    <string name="mic_host_client_stays_on">میکروفون گوشی دوم همچنان فعال می‌ماند تا بتوانید از همان گوشی صحبت کنید.</string>
     <string name="mic_title">میکروفون این گوشی در تماس‌های وصل‌شده</string>
     <string name="mic_choice_auto">خاموش در تماس (پیشنهادی)</string>
     <string name="mic_choice_mute">بی‌صدا</string>
@@ -224,7 +233,20 @@
     <string name="ui_step_perms_title">به تتر اجازه‌های لازم را بدهید</string>
     <string name="ui_step_perms_body">تلفن، پیامک، مخاطبین، تاریخچهٔ تماس، دستگاه‌های نزدیک و اعلان‌ها. تتر آن‌ها را فقط به آیفون شما می‌دهد.</string>
     <string name="ui_step_dialer_title">تتر را برنامهٔ پیش‌فرض تلفن کنید</string>
-    <string name="ui_step_dialer_body">تا بتوانید با آیفون تماس بگیرید و جواب بدهید. پیامک‌ها در برنامهٔ فعلی‌تان می‌مانند.</string>
+    <string name="ui_step_dialer_body">تا بتوانید تماس‌های گوشی سیم‌کارت‌دار را از کلاینت کنترل کنید.</string>
+    <string name="ui_step_sms_title">تتر را برنامهٔ پیش‌فرض پیامک کنید</string>
+    <string name="ui_step_sms_body">برای اینکه اندروید پیامک‌های ورودی را مستقیماً به تتر تحویل دهد و امکان ذخیره، خواندن و حذف پیامک‌ها کامل‌تر شود. MMS فعلاً پشتیبانی نمی‌شود.</string>
+    <string name="sms_role_unavailable">نقش برنامهٔ پیش‌فرض پیامک در این نسخهٔ اندروید در دسترس نیست.</string>
+    <string name="sms_role_request_failed">درخواست برنامهٔ پیش‌فرض پیامک باز نشد. از تنظیمات اندروید، برنامه‌های پیش‌فرض و پیامک را بررسی کنید.</string>
+    <string name="sms_role_unconfirmed">اندروید درخواست را پذیرفت، اما تتر هنوز برنامهٔ پیش‌فرض پیامک نیست.</string>
+    <string name="sms_role_not_granted">برنامهٔ پیش‌فرض پیامک تغییر نکرد.</string>
+    <string name="sms_compose_title">پیامک جدید</string>
+    <string name="sms_compose_recipient">شمارهٔ گیرنده</string>
+    <string name="sms_compose_message">متن پیامک</string>
+    <string name="sms_compose_send">ارسال پیامک</string>
+    <string name="sms_compose_cancel">انصراف</string>
+    <string name="sms_compose_failed">ارسال پیامک ناموفق بود: %1$s</string>
+
     <string name="ui_step_battery_title">مصرف باتری را بدون محدودیت کنید</string>
     <string name="ui_step_battery_body">تا اندروید تتر را وقتی گوشی در کیف است متوقف نکند.</string>
     <string name="ui_step_audio_title">صدای تماس را روشن کنید</string>

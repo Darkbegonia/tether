@@ -22,7 +22,7 @@ import app.tether.core.Sms
 /**
  * One conversation: bubbles under a heading per day, the time beside them, a line above the texts that were unread
  * when it was opened (it opens there); send from either SIM, call, mute, block. A long press selects texts (tap more):
- * copy them together, star them, delete them; with one selected, a long press on it again (or Select text) picks part of
+ * edit and resend them, copy them together, star them, delete them; with one selected, a long press on it again picks part of
  * its text, as Telegram does.
  */
 class ThreadActivity : Activity() {
@@ -62,12 +62,17 @@ class ThreadActivity : Activity() {
         // A text sent into a new conversation gets its real thread id with the provider row: follow it.
         app.state.onThreadMoved = { from, to -> if (from == thread) thread = to }
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(col(R.color.background)) }
-        header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(12), dp(8), dp(8)) }
-        title = label(app.displayName(address), size = 19f, bold = true).apply { setSingleLine() }
+        header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6), dp(6), dp(8), dp(6))
+            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(col(R.color.surface)) }
+        }
+        header.addView(iconButton(R.drawable.ic_arrow_back, getString(R.string.back)) { finish() })
+        title = label(app.displayName(address), size = 18f, bold = true).apply { setSingleLine(); ellipsize = android.text.TextUtils.TruncateAt.END }
         header.addView(title.weight())
         header.addView(iconButton(R.drawable.ic_call, getString(R.string.call), R.color.accent) { app.dial(address, sub) })
         header.addView(iconButton(R.drawable.ic_more_vert, getString(R.string.more_options)) { menu() })
-        root.addView(header)
+        root.addView(header, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(8), dp(12), dp(6)) })
         selBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(4), dp(8), dp(4), dp(4)); visibility = View.GONE
@@ -84,7 +89,11 @@ class ThreadActivity : Activity() {
             override fun onScrollStateChanged(v: android.widget.AbsListView, state: Int) {}
             override fun onScroll(v: android.widget.AbsListView, first: Int, visible: Int, total: Int) = updatePinned()
         })
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(8), dp(6), dp(8), dp(8)) }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(8), dp(10), dp(8)); minimumHeight = dp(60)
+            background = GradientDrawable().apply { cornerRadius = dp(24).toFloat(); setColor(col(R.color.surface)) }
+        }
         // The SIM this text goes out on (dual-SIM phones only): tap to choose.
         simButton = button("", Look.TONAL) { pickSim() }.apply {
             textSize = 13f; setPadding(dp(14), dp(4), dp(14), dp(4))
@@ -93,7 +102,9 @@ class ThreadActivity : Activity() {
         bar.addView(simButton)
         input = EditText(this).apply {
             hint = getString(R.string.text_message); setTextColor(col(R.color.text)); setHintTextColor(col(R.color.muted)); maxLines = 5
-            setText(app.state.draft(address))
+            textSize = 16f; typeface = app.uiTypeface; background = null; setPadding(dp(8), dp(8), dp(8), dp(8))
+            gravity = Gravity.CENTER_VERTICAL
+            setText(intent.getStringExtra(EXTRA_BODY) ?: app.state.draft(address))
             addTextChangedListener(object : android.text.TextWatcher {
                 override fun beforeTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(t: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -108,7 +119,7 @@ class ThreadActivity : Activity() {
             setOnLongClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); scheduleNew(); true }
         }
         bar.addView(sendButton)
-        root.addView(bar)
+        root.addView(bar, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(6), dp(12), dp(10)) })
         setContentView(root)
         fitSystemBars(root)
     }
@@ -355,7 +366,15 @@ class ThreadActivity : Activity() {
             maxLines = 1; contentDescription = getString(R.string.recents_selected, set.size); setPadding(dp(6), 0, 0, 0) }.weight())
         fun act(iconId: Int, name: String, colorId: Int = R.color.text, onClick: () -> Unit) =
             selBar.addView(iconButton(iconId, name, colorId, onClick = onClick).apply { isEnabled = sel.isNotEmpty(); alpha = if (sel.isEmpty()) 0.38f else 1f })
-        one?.let { m -> act(R.drawable.ic_text_fields, getString(R.string.select_text)) { selectText(m) } }
+        one?.let { m -> act(R.drawable.ic_edit, getString(R.string.edit_and_resend)) {
+            // SMS already sent cannot be edited on the recipient's phone; prepare an editable new draft instead.
+            input.setText(m.body)
+            input.setSelection(input.text.length)
+            stopPicking()
+            input.requestFocus()
+            (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)
+                ?.showSoftInput(input, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        } }
         one?.takeIf { it.box == 5 }?.let { m -> act(R.drawable.ic_send, getString(R.string.send_again)) {
             s.deleteMessages(listOf(m.id)); s.sendSms(address, m.body, sub); stopPicking() } }
         act(if (allStarred) R.drawable.ic_star else R.drawable.ic_star_border, getString(if (allStarred) R.string.unstar else R.string.star),
@@ -470,7 +489,7 @@ class ThreadActivity : Activity() {
         }.show()
     }
 
-    companion object { private const val PIN_TOP = 0; private const val HEADING_TOP = 18; const val EXTRA_ADDRESS = "address"; const val EXTRA_THREAD = "thread"; const val EXTRA_FOCUS = "focus" }
+    companion object { private const val PIN_TOP = 0; private const val HEADING_TOP = 18; const val EXTRA_ADDRESS = "address"; const val EXTRA_THREAD = "thread"; const val EXTRA_FOCUS = "focus"; const val EXTRA_BODY = "body" }
 }
 
 /** Colours of a text bubble: ours on the accent colour, theirs on a card (the iPhone's MessagesViews does the same). */

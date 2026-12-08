@@ -109,11 +109,39 @@ class PhoneMainScreenTest {
         assertTrue(texts(a).toString(), has(a, s(R.string.dialer_role_unavailable)))
     }
 
+    @Test fun theSmsStepAsksForTheRoleAndSaysWhenItWasNotGiven() {
+        grantAllSetupPerms()
+        val roles = shadowOf(app.getSystemService(RoleManager::class.java))
+        roles.addAvailableRole(RoleManager.ROLE_DIALER)
+        roles.addHeldRole(RoleManager.ROLE_DIALER)
+        roles.addAvailableRole(RoleManager.ROLE_SMS)
+        c.pause(); c.resume(); Screens.idle()
+        assertTrue(texts(a).toString(), has(a, s(R.string.ui_step_sms_title)))
+        tap(a, s(R.string.ui_set_default))
+        val asked = shadowOf(a).nextStartedActivityForResult
+        assertNotNull("the SMS role request opens", asked)
+        shadowOf(a).receiveResult(asked.intent, android.app.Activity.RESULT_CANCELED, null)
+        Screens.idle()
+        assertTrue(texts(a).toString(), has(a, s(R.string.sms_role_not_granted)))
+    }
+
+    @Test fun withoutTheSmsRoleItSaysSo() {
+        grantAllSetupPerms()
+        val roles = shadowOf(app.getSystemService(RoleManager::class.java))
+        roles.addAvailableRole(RoleManager.ROLE_DIALER)
+        roles.addHeldRole(RoleManager.ROLE_DIALER)
+        c.pause(); c.resume(); Screens.idle()
+        assertTrue(texts(a).toString(), has(a, s(R.string.ui_step_sms_title)))
+        tap(a, s(R.string.ui_set_default))
+        assertTrue(texts(a).toString(), has(a, s(R.string.sms_role_unavailable)))
+    }
+
     @Test fun theBatteryStepOpensAndroidsPage() {
         grantAllSetupPerms()
         val rm = shadowOf(app.getSystemService(RoleManager::class.java))
         rm.addAvailableRole(RoleManager.ROLE_DIALER)
         rm.addHeldRole(RoleManager.ROLE_DIALER)
+        rm.addHeldRole(RoleManager.ROLE_SMS)
         c.pause(); c.resume(); Screens.idle()
         assertTrue(texts(a).toString(), has(a, s(R.string.ui_step_battery_title)))
         tap(a, s(R.string.ui_allow))
@@ -174,12 +202,9 @@ class PhoneMainScreenTest {
 
     // ------------------------------------------------------------------ Settings
 
-    @Test fun settingsHasMicCallScreenUpdatesAndLanguage() {
+    @Test fun settingsShowsTheHostMicIsFixedOffAndOtherControlsStillWork() {
         val set = PhoneFixture.open(SettingsActivity::class.java).get()
-        assertTrue(texts(set).toString(), has(set, s(R.string.ui_mic_out_choice)))
-        assertEquals(MicPath.Setting.AUTO, app.hub.audio.mic)
-        tap(set, s(R.string.ui_mic_muted))
-        Screens.settle { app.hub.audio.mic == MicPath.Setting.MUTE }
+        assertTrue(texts(set).toString(), has(set, s(R.string.mic_host_off_title)) || has(set, s(R.string.mic_host_unavailable)))
         assertEquals(MicPath.Setting.MUTE, app.hub.audio.mic)
 
         val callSw = byDesc(set, s(R.string.ui_call_screen)) as Switch
@@ -197,7 +222,7 @@ class PhoneMainScreenTest {
         assertFalse(beforeDaily == dailySw.isChecked)
 
         assertTrue(texts(set).toString(), has(set, s(R.string.ui_language)))
-        assertEquals(7, Screens.all(Screens.root(set)).filterIsInstance<RadioButton>().size)
+        assertEquals(Language.TAGS.size + 1, Screens.all(Screens.root(set)).filterIsInstance<RadioButton>().size)
         for (tag in Language.TAGS) assertTrue(tag, has(set, Language.nativeName(tag)))
         tap(set, Language.nativeName("fa"))
         assertEquals("fa", Language.get(set))

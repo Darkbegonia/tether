@@ -1,8 +1,8 @@
 package app.tether.ui
 
 import app.tether.audio.CallForwardMemory
-import android.content.res.ColorStateList
 import android.os.Build
+import android.content.res.ColorStateList
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.RadioButton
@@ -58,63 +58,28 @@ class SettingsActivity : Screen() {
      * Under the choices: what it does on this phone, what it did in the last call, and whether your voice got through.
      */
     private fun microphone() {
-        if (app.hub.helper.audioLevel() == "unavailable") return
-        val mic = app.hub.audio.mic
         val c = card()
         header(c, getString(R.string.ui_mic_title))
-        for ((choice, title, sub) in listOf(
-            Triple(MicPath.Setting.AUTO, R.string.ui_mic_out_choice, R.string.ui_mic_out_sub),
-            Triple(MicPath.Setting.MUTE, R.string.ui_mic_muted, R.string.ui_mic_muted_sub),
-            Triple(MicPath.Setting.OPEN, R.string.ui_mic_open, R.string.ui_mic_open_sub))) {
-            val r = row(c, null, Tone.NEUTRAL, getString(title), getString(sub)) {
-                // A tap sets it; on the one already chosen it also forgets what the redirect modes did here, so they are tried anew.
-                Thread { app.hub.audio.setMic(choice); app.hub.pushStatus() }.start()
-            }
-            r.addView(radio(choice == mic), 0, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8); gravity = Gravity.CENTER_VERTICAL })
+        val canMute = LocalMutes.canMute(CallAudio.silence)
+        val helper = app.hub.audio.helperStatus()
+        val path = helper.optString("micPath")
+        val isMuted = path == "muted" || path == "off"
+        row(c, if (canMute) R.drawable.ic_ui_mic_off else R.drawable.ic_ui_warning,
+            if (canMute) Tone.OK else Tone.WARN,
+            getString(if (canMute) R.string.mic_host_off_title else R.string.mic_host_unavailable),
+            getString(if (canMute) R.string.mic_host_off_sub else R.string.mic_host_unavailable_sub))
+        val state = when {
+            path == "muted" -> getString(R.string.mic_host_state_muted)
+            path == "off" -> getString(R.string.mic_host_state_redirected)
+            path == "open" -> getString(R.string.mic_host_state_open)
+            else -> getString(R.string.mic_host_state_pending)
         }
-
-        val h = app.hub.audio.helperStatus()
-        val autoFailed = mic == MicPath.Setting.AUTO && (Build.VERSION.SDK_INT < 33 ||
-            app.hub.audio.redirectMemory().let { m -> m[MicPath.Redirect.CALL_REDIRECT]?.usable == false &&
-                (m[MicPath.Redirect.CALL_SCREENING]?.usable ?: false) == false })
-        val blocked = mic == MicPath.Setting.MUTE && app.hub.audio.memory() == LocalMutes.Memory.BREAKS_UPLINK
-        // No mic mute on this phone keeps the iPhone's voice in the call (Qualcomm: Android's mute is the whole Tx path).
-        val unsupported = mic == MicPath.Setting.MUTE && !LocalMutes.canMute(CallAudio.silence)
-        // Qualcomm: Android's mute keeps the iPhone's voice with the in-call music injection only (LocalMutes).
-        val inCallMusic = unsupported && LocalMutes.canMute(CallAudio.silence, "telephony_tx")
-        // Without a redirect mode the default setting's next step: the maker's own mic switch, where this phone has one that holds.
-        val vendor = autoFailed && LocalMutes.autoPlan(CallAudio.silence, app.hub.audio.memory()).vendorMic
-        // Samsung's call-forwarding mode takes the mic out of every bridged call, whatever the setting.
-        val callFwd = app.hub.audio.callFwdAllowed && app.hub.audio.callFwdMemory() == CallForwardMemory.Value.OK
-        val note = getString(when {
-            callFwd -> R.string.mic_callfwd_note
-            vendor -> R.string.mic_auto_vendor
-            autoFailed -> R.string.mic_auto_unavailable
-            mic == MicPath.Setting.AUTO -> R.string.mic_auto_note
-            inCallMusic -> R.string.mic_mute_incall_music
-            unsupported -> R.string.mic_mute_unsupported
-            blocked -> R.string.mic_mute_blocked
-            mic == MicPath.Setting.MUTE -> R.string.mic_mute_on
-            else -> R.string.mic_open_note
+        c.addView(text(state, 12f, if (isMuted) R.color.ok else R.color.warn).apply {
+            setPadding(0, dp(8), 0, dp(4))
         })
-        val warn = blocked || (unsupported && !inCallMusic) || (autoFailed && !vendor)
-        c.addView(text(note, 12f, if (warn) R.color.warn else R.color.muted).apply { setPadding(0, dp(8), 0, dp(4)) })
-        h.optString("micPath").takeIf { it.isNotEmpty() }?.let { p ->
-            c.addView(muted(when (p) {
-                "off" -> getString(R.string.mic_now_off, app.hub.helper.lastMic?.optString("mode") ?: "")
-                "muted" -> getString(R.string.mic_now_muted)
-                else -> getString(R.string.mic_now_open)
-            }).apply { setPadding(0, dp(4), 0, dp(4)) })
-        }
-        h.optString("uplink").takeIf { it.isNotEmpty() }?.let { u ->
-            c.addView(text(getString(R.string.uplink_title) + ": " + getString(when (u) {
-                "ok" -> R.string.uplink_ok
-                "checking" -> R.string.uplink_checking
-                "muted-locally-fixed" -> if (mic == MicPath.Setting.MUTE) R.string.uplink_fixed else R.string.uplink_fixed_redirect
-                "off" -> R.string.uplink_off
-                else -> R.string.uplink_unverified
-            }), 12f, if (u == "muted-locally-fixed") R.color.warn else R.color.muted).apply { setPadding(0, dp(4), 0, dp(4)) })
-        }
+        c.addView(muted(getString(R.string.mic_host_client_stays_on)).apply {
+            setPadding(0, dp(4), 0, dp(4))
+        })
         callForwarding(c)
     }
 

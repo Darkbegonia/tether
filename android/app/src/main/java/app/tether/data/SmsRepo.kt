@@ -2,6 +2,7 @@ package app.tether.data
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
+import android.content.ContentValues
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -17,7 +18,7 @@ import android.util.Log
 import app.tether.TetherApp
 import app.tether.core.Sms
 
-/** Reads the SMS provider (read-only) and sends through SmsManager. */
+/** Reads and writes the SMS provider when default, and sends through SmsManager. */
 class SmsRepo(private val ctx: Context) {
     private val uri: Uri = Telephony.Sms.CONTENT_URI
     private val prefs = ctx.getSharedPreferences("sms", Context.MODE_PRIVATE)
@@ -65,7 +66,7 @@ class SmsRepo(private val ctx: Context) {
      *  Null when the provider cannot be read, so nothing is sent (an empty list would mark every text read). */
     fun unreadIds(cap: Int = 3000): List<Long>? = try {
         ctx.contentResolver.query(uri, arrayOf("_id"), "read = 0 AND type = 1", null, "_id DESC LIMIT $cap")
-            ?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+            ?.use { c -> buildList<Long> { while (c.moveToNext()) add(c.getLong(0)) } }
     } catch (t: Throwable) { null }
 
     fun observe(onNew: (Sms) -> Unit) {
@@ -91,10 +92,37 @@ class SmsRepo(private val ctx: Context) {
         }
     }
 
+    /** Stores the protected SMS_DELIVER broadcast; the default SMS app owns this provider write. */
+    fun insertIncoming(intent: Intent): Long? {
+        return try {
+            val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent)
+            val first = parts.firstOrNull() ?: return null
+            val address = first.originatingAddress?.takeIf { it.isNotBlank() } ?: return null
+            val body = parts.joinToString(separator = "") { it.messageBody.orEmpty() }
+            val threadId = Telephony.Threads.getOrCreateThreadId(ctx, address)
+            val values = ContentValues().apply {
+                put("address", address)
+                put("body", body)
+                put("date", parts.minOfOrNull { it.timestampMillis } ?: System.currentTimeMillis())
+                put("type", Telephony.Sms.MESSAGE_TYPE_INBOX)
+                put("thread_id", threadId)
+                put("read", 0)
+                put("seen", 0)
+                val sub = intent.getIntExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX, SubscriptionManager.INVALID_SUBSCRIPTION_ID)
+                if (sub != SubscriptionManager.INVALID_SUBSCRIPTION_ID) put("sub_id", sub)
+            }
+            ctx.contentResolver.insert(Telephony.Sms.Inbox.CONTENT_URI, values)?.lastPathSegment?.toLongOrNull()
+        } catch (t: Throwable) {
+            Log.e(TAG, "could not store delivered SMS", t)
+            null
+        }
+    }
+
+
     /**
      * Marks the incoming messages of [thread] up to id [upTo] as read (and seen), as if the user had opened
      * the conversation on this phone. Android only lets the default SMS app write here; Tether is allowed
-     * because the WRITE_SMS app-op is granted through adb (see Adb.allowSmsWrite). Returns rows changed, or
+     * because Tether either holds the default SMS role or the WRITE_SMS app-op is granted through adb. Returns rows changed, or
      * -1 when the write was refused.
      */
     fun markRead(thread: Long, upTo: Long): Int = try {
@@ -114,10 +142,12 @@ class SmsRepo(private val ctx: Context) {
 
     /**
      * Deletes messages by id, or a whole conversation (its SMS and MMS) when [thread] is set. Needs the same
-     * WRITE_SMS app-op as [markRead]. Returns the ids that are gone afterwards, or null when the write was refused.
+     * default-SMS role or WRITE_SMS app-op as [markRead]. Returns the ids that are gone afterwards, or null when refused.
      */
     fun delete(ids: List<Long>, thread: Long?): List<Long>? {
-        val targets = if (thread != null) idsIn(thread) else ids
+        // A failed read must not look like an empty conversation: otherwise the client would hide rows that
+        // still exist on the phone and then see them reappear at the next sync.
+        val targets = if (thread != null) idsIn(thread) ?: return null else ids
         if (targets.isEmpty()) return emptyList()
         return try {
             if (thread != null) {
@@ -129,7 +159,7 @@ class SmsRepo(private val ctx: Context) {
                     ctx.contentResolver.delete(uri, "_id IN (${chunk.joinToString(",")})", null)
                 }
             }
-            val left = existing(targets)
+            val left = existing(targets) ?: return null
             if (left.size == targets.size) null else targets - left.toSet()
         } catch (t: Throwable) {
             Log.w(TAG, "delete refused: ${t.message}")
@@ -137,22 +167,27 @@ class SmsRepo(private val ctx: Context) {
         }
     }
 
-    fun idsIn(thread: Long): List<Long> = try {
+    fun idsIn(thread: Long): List<Long>? = try {
         ctx.contentResolver.query(uri, arrayOf("_id"), "thread_id = ?", arrayOf(thread.toString()), null)
-            ?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } } ?: emptyList()
-    } catch (t: Throwable) { emptyList() }
+            ?.use { c -> buildList<Long> { while (c.moveToNext()) add(c.getLong(0)) } }
+    } catch (t: Throwable) { null }
 
-    private fun existing(ids: List<Long>): List<Long> = ids.chunked(200).flatMap { chunk ->
-        try {
-            ctx.contentResolver.query(uri, arrayOf("_id"), "_id IN (${chunk.joinToString(",")})", null, null)
-                ?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } } ?: emptyList()
-        } catch (t: Throwable) { emptyList() }
+    private fun existing(ids: List<Long>): List<Long>? {
+        val out = ArrayList<Long>()
+        for (chunk in ids.chunked(200)) {
+            val found = try {
+                ctx.contentResolver.query(uri, arrayOf("_id"), "_id IN (${chunk.joinToString(",")})", null, null)
+                    ?.use { c -> buildList<Long> { while (c.moveToNext()) add(c.getLong(0)) } }
+            } catch (t: Throwable) { null } ?: return null
+            out.addAll(found)
+        }
+        return out
     }
 
     /** Every SMS id on the phone (for sync.ids), or null if the provider could not be read. */
     fun allIds(): List<Long>? = try {
         ctx.contentResolver.query(uri, arrayOf("_id"), null, null, "_id ASC")
-            ?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }
+            ?.use { c -> buildList<Long> { while (c.moveToNext()) add(c.getLong(0)) } }
     } catch (e: RuntimeException) { null }
 
     /** Debug (adb): writes a throw-away incoming row, to test forwarding / blocking without a real SMS. */
@@ -197,6 +232,20 @@ class SmsRepo(private val ctx: Context) {
         }
         return try {
             mgr.sendMultipartTextMessage(to, null, parts, sent, delivered)
+            // A default SMS app, unlike a secondary SMS app, must write its own outgoing provider row.
+            if (runCatching { Telephony.Sms.getDefaultSmsPackage(ctx) == ctx.packageName }.getOrDefault(false)) runCatching {
+                val values = ContentValues().apply {
+                    put("address", to)
+                    put("body", body)
+                    put("date", System.currentTimeMillis())
+                    put("type", Telephony.Sms.MESSAGE_TYPE_SENT)
+                    put("read", 1)
+                    put("seen", 1)
+                    put("thread_id", Telephony.Threads.getOrCreateThreadId(ctx, to))
+                    sub?.let { put("sub_id", it) }
+                }
+                ctx.contentResolver.insert(Telephony.Sms.Sent.CONTENT_URI, values)
+            }.onFailure { Log.w(TAG, "sent SMS row could not be stored: ${it.message}") }
             null
         } catch (t: Throwable) {
             t.message ?: t.javaClass.simpleName

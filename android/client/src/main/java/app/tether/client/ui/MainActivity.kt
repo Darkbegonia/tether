@@ -8,6 +8,7 @@ import app.tether.client.update.Updater
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.role.RoleManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -19,6 +20,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.telephony.SubscriptionManager
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -76,16 +78,28 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         tab = savedInstanceState?.getInt("tab") ?: if (app.identity.isPaired) TAB_RECENTS else TAB_LINK
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(col(R.color.background)) }
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(6)) }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(12), dp(12), dp(12))
+            background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(col(R.color.surface)) }
+        }
         header.addView(label(getString(R.string.app_name), size = 22f, bold = true).weight())
-        status = label("", R.color.muted, 13f)
-        header.addView(status)
-        root.addView(header)
+        status = label("", R.color.muted, 12f, bold = true).apply {
+            setPadding(dp(10), dp(7), dp(10), dp(7)); gravity = Gravity.CENTER
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            background = GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(col(R.color.background)) }
+        }
+        header.addView(status, LinearLayout.LayoutParams(-2, -2).apply { marginStart = dp(8) })
+        root.addView(header, LinearLayout.LayoutParams(-1, -2).apply { setMargins(dp(12), dp(8), dp(12), dp(8)) })
         banner = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(12), 0, dp(12), 0) }
         root.addView(banner)
         content = FrameLayout(this)
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
-        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false; setBackgroundColor(col(R.color.surface)); setPadding(0, dp(6), 0, dp(6)) }
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; isBaselineAligned = false
+            setBackgroundColor(col(R.color.surface)); setPadding(dp(4), dp(8), dp(4), dp(8))
+            elevation = dp(10).toFloat()
+        }
         TAB_NAMES.forEachIndexed { i, name ->
             val t = TabView(this, TAB_ICONS[i], getString(name)) { select(i) }
             tabs += t
@@ -103,8 +117,44 @@ class MainActivity : Activity() {
     private fun handleIntent(i: Intent?) {
         i?.getIntExtra(EXTRA_TAB, -1)?.takeIf { it >= 0 }?.let { tab = it }
         i?.getStringExtra(EXTRA_NUMBER)?.let { number = StringBuilder(dialable(it)); tab = TAB_KEYPAD }
+        if (i?.action == Intent.ACTION_SENDTO) {
+            val uri = i.data
+            val address = uri?.schemeSpecificPart?.substringBefore('?')?.takeIf { it.isNotBlank() }
+            val body = i.getStringExtra("sms_body")
+                ?: i.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+                ?: uri?.getQueryParameter("body")
+            tab = TAB_MESSAGES
+            if (address != null) startActivity(Intent(this, ThreadActivity::class.java)
+                .putExtra(ThreadActivity.EXTRA_ADDRESS, address)
+                .putExtra(ThreadActivity.EXTRA_BODY, body.orEmpty()))
+        }
         listTab = -1
         render()
+    }
+
+    private fun hasNoActiveSim(): Boolean = runCatching {
+        getSystemService(SubscriptionManager::class.java).activeSubscriptionInfoCount == 0
+    }.getOrDefault(false)
+
+    private fun isDefaultSmsApp(): Boolean = if (Build.VERSION.SDK_INT >= 29) {
+        getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_SMS) == true
+    } else false
+
+    private fun requestSmsRole() {
+        if (Build.VERSION.SDK_INT < 29) return
+        val roles = getSystemService(RoleManager::class.java)
+        if (roles == null || !roles.isRoleAvailable(RoleManager.ROLE_SMS)) {
+            android.widget.Toast.makeText(this, R.string.default_sms_unavailable, android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        runCatching { startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_SMS), REQUEST_SMS_ROLE) }
+            .onFailure { android.widget.Toast.makeText(this, R.string.default_sms_unavailable, android.widget.Toast.LENGTH_LONG).show() }
+    }
+
+    @Deprecated("Use Activity Result APIs when the app migrates its UI")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_SMS_ROLE) render()
     }
 
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putInt("tab", tab) }
@@ -127,7 +177,7 @@ class MainActivity : Activity() {
     }
 
     private fun askPermissions() {
-        val want = app.linkPermissions() + listOfNotNull(Manifest.permission.RECORD_AUDIO,
+        val want = app.linkPermissions() + listOfNotNull(Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_PHONE_STATE,
             if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null)
         val missing = want.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
@@ -184,6 +234,17 @@ class MainActivity : Activity() {
             banner.addView(label(describe(p), R.color.warn, 14f).apply {
                 setPadding(dp(12), dp(10), dp(12), dp(10)); minHeight = dp(48)
                 pressableCard(R.color.surface) { app.state.problem = null; render() }
+            }, bannerParams())
+        }
+        // This phone has no SIM: make Tether the system's SMS composer/handler so other apps' sms: links open here.
+        // The actual carrier message is still sent by the paired SIM phone over the encrypted link.
+        if (Build.VERSION.SDK_INT >= 29 && tab == TAB_MESSAGES && app.identity.isPaired && hasNoActiveSim() && !isDefaultSmsApp()) {
+            banner.addView(row(
+                label(getString(R.string.default_sms_hint), R.color.text, 13f).weight(),
+                button(getString(R.string.default_sms_set), Look.TONAL) { requestSmsRole() }
+            ).apply {
+                setPadding(dp(12), dp(6), dp(8), dp(6))
+                background = GradientDrawable().apply { setColor(col(R.color.surface)); cornerRadius = dp(12).toFloat() }
             }, bannerParams())
         }
         app.micWarning?.takeIf { app.identity.isPaired }?.let { w ->
@@ -685,7 +746,7 @@ class MainActivity : Activity() {
         chips.addView(chip("＋", false, null) { startActivity(Intent(this, FolderActivity::class.java)) }.apply {
             contentDescription = getString(R.string.folder_new) })
         val compose = iconButton(R.drawable.ic_edit, getString(R.string.new_message), R.color.accent) {
-            val f = EditText(this).apply { hint = getString(R.string.phone); inputType = InputType.TYPE_CLASS_PHONE }
+            val f = EditText(this).apply { hint = getString(R.string.phone); inputType = InputType.TYPE_CLASS_PHONE; typeface = app.uiTypeface }
             AlertDialog.Builder(this).setTitle(R.string.new_message).setView(FrameLayout(this).apply { setPadding(dp(20), dp(8), dp(20), 0); addView(f) })
                 .setPositiveButton(R.string.next) { _, _ -> dialable(f.text.toString()).takeIf { it.isNotEmpty() }?.let { openThread(it) } }
                 .setNegativeButton(android.R.string.cancel, null).show()
@@ -958,6 +1019,20 @@ class MainActivity : Activity() {
             isSelected = isPicked
             contentDescription = listOfNotNull(if (isPicked) getString(R.string.recents_selected, 1) else null, who, if (unread) getString(R.string.unread_n, c.unread) else null,
                 preview, listDate(c.last.date)).joinToString(", ")
+            // Make the complete conversation row an explicit touch target; some Android skins otherwise only
+            // highlight the row and do not dispatch ListView's item click from its nested layout.
+            isClickable = true
+            isFocusable = true
+            foreground = android.graphics.drawable.RippleDrawable(rippleColor(R.color.accent), null,
+                GradientDrawable().apply { cornerRadius = dp(14).toFloat(); setColor(col(R.color.text)) })
+            setOnClickListener {
+                if (pickedChats != null) toggleChat(c.thread) else openThread(c.address, c.thread)
+            }
+            setOnLongClickListener {
+                if (pickedChats == null) pickedChats = LinkedHashSet()
+                toggleChat(c.thread)
+                true
+            }
         }
     }
 
@@ -1351,7 +1426,7 @@ class MainActivity : Activity() {
     companion object {
         private const val SELECTION_TAG = "selection"
         private const val CHIP_ALL = "all"
-        const val EXTRA_TAB = "tab"; const val EXTRA_NUMBER = "number"
+        const val EXTRA_TAB = "tab"; private const val REQUEST_SMS_ROLE = 23; const val EXTRA_NUMBER = "number"
         const val TAB_RECENTS = 0; const val TAB_CONTACTS = 1; const val TAB_KEYPAD = 2; const val TAB_MESSAGES = 3; const val TAB_LINK = 4
         private val TAB_NAMES = listOf(R.string.tab_recents, R.string.tab_contacts, R.string.tab_keypad, R.string.tab_messages, R.string.tab_link)
         private val TAB_ICONS = listOf(R.drawable.ic_history, R.drawable.ic_person, R.drawable.ic_dialpad, R.drawable.ic_chat, R.drawable.ic_link)
