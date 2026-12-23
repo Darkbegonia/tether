@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">تتر</string>
-    <string name="dialer_label">تلفن تتر</string>
+    <string name="app_name">LinkBridge هاست</string>
+    <string name="dialer_label">تلفن LinkBridge</string>
     <string name="channel_link">اتصال</string>
     <string name="channel_calls">تماس‌ها</string>
     <string name="channel_setup">راه‌اندازی</string>
@@ -9,8 +9,8 @@
     <string name="find_title">در حال زنگ زدن: پیدا کردن گوشی</string>
     <string name="find_text">قفل گوشی را باز کنید یا توقف را بزنید</string>
     <string name="find_stop">توقف</string>
-    <string name="notif_link_waiting">در انتظار آیفون</string>
-    <string name="notif_link_connected">به آیفون وصل است</string>
+    <string name="notif_link_waiting">در انتظار کلاینت</string>
+    <string name="notif_link_connected">به کلاینت وصل است</string>
     <string name="notif_link_unpaired">جفت نشده است. برای جفت کردن تتر را باز کنید.</string>
     <string name="notif_bt_off">بلوتوث خاموش است</string>
 
@@ -21,7 +21,7 @@
     <string name="state_waiting">در حال اعلام حضور، منتظر آیفون</string>
     <string name="state_unpaired">جفت نشده</string>
     <string name="state_bt_off">بلوتوث خاموش</string>
-    <string name="pair_iphone">جفت کردن آیفون</string>
+    <string name="pair_iphone">جفت کردن کلاینت</string>
     <string name="pair_hint">روی آیفون دوربین را باز کنید، آن را به سمت این کد بگیرید و «باز کردن در Cellular» را بزنید (یا در Cellular: پیوند › جفت کردن با گوشی اندروید). وقتی آیفون پرسید بلوتوث را مجاز کنید. کد یک بار کار می‌کند و پس از ۵ دقیقه منقضی می‌شود.</string>
     <string name="pair_expires">%1$d ثانیه تا انقضا</string>
     <string name="unpair">لغو جفت</string>
