@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Persian. -->
 <resources>
+    <string name="app_name">LinkBridge کلاینت</string>
     <string name="add">افزودن</string>
     <string name="add_contact">افزودن به مخاطبین</string>
     <string name="airplane">حالت پرواز</string>
