@@ -28,6 +28,27 @@ jobs:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v6
+      - name: Configure the existing release signing key when available
+        id: key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TETHER_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.TETHER_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TETHER_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.TETHER_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            {
+              echo "tether.signing.storeFile=$RUNNER_TEMP/release.jks"
+              echo "tether.signing.storePassword=$KEYSTORE_PASSWORD"
+              echo "tether.signing.keyAlias=$KEY_ALIAS"
+              echo "tether.signing.keyPassword=$KEY_PASSWORD"
+            } >> android/local.properties
+            echo "suffix=" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::repository release signing key is unavailable; APKs will use a temporary debug key"
+            echo "suffix=-debug-signed" >> "$GITHUB_OUTPUT"
+          fi
       - name: Test, lint and build both Android apps
         working-directory: android
         run: >
@@ -37,14 +58,16 @@ jobs:
           :app:lintRelease :client:lintRelease
           :app:assembleRelease :client:assembleRelease
       - name: Prepare APKs
+        env:
+          SUFFIX: ${{ steps.key.outputs.suffix }}
         run: |
           version=$(tr -d '[:space:]' < VERSION)
-          suffix="${GITHUB_SHA::7}"
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk "dist/Tether-Host-${version}-${suffix}-debug-signed.apk"
-          cp android/client/build/outputs/apk/release/client-release.apk "dist/Tether-Client-${version}-${suffix}-debug-signed.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/Tether-Host-${version}${SUFFIX}.apk"
+          cp android/client/build/outputs/apk/release/client-release.apk "dist/Tether-Client-${version}${SUFFIX}.apk"
           sha256sum dist/*.apk > dist/SHA256SUMS
           cat dist/SHA256SUMS
+          rm -f "$RUNNER_TEMP/release.jks"
       - name: Upload install files
         uses: actions/upload-artifact@v7
         with:
