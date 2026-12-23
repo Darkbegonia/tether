@@ -1,0 +1,54 @@
+name: Android APKs
+on:
+  push:
+    branches: [wifi-transport]
+    paths:
+      - "android/**"
+      - "protocol/**"
+      - "VERSION"
+      - ".github/workflows/android-apks.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-apks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build host and client APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      TETHER_MAVEN_CENTRAL_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Test, lint and build both Android apps
+        working-directory: android
+        run: >
+          ./gradlew --console=plain
+          :core:testDebugUnitTest :helper:testDebugUnitTest
+          :app:testDebugUnitTest :client:testDebugUnitTest
+          :app:lintRelease :client:lintRelease
+          :app:assembleRelease :client:assembleRelease
+      - name: Prepare APKs
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          suffix="${GITHUB_SHA::7}"
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/Tether-Host-${version}-${suffix}-debug-signed.apk"
+          cp android/client/build/outputs/apk/release/client-release.apk "dist/Tether-Client-${version}-${suffix}-debug-signed.apk"
+          sha256sum dist/*.apk > dist/SHA256SUMS
+          cat dist/SHA256SUMS
+      - name: Upload install files
+        uses: actions/upload-artifact@v7
+        with:
+          name: tether-android-apks-${{ github.sha }}
+          path: dist/*
+          retention-days: 30
+          if-no-files-found: error
